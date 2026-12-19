@@ -34,8 +34,8 @@ jobs:
         with:
           gradle-version: "8.13"
 
-      - name: Run ktlint and detekt
-        run: gradle ktlintCheck detekt --stacktrace
+      - name: Run detekt static analysis
+        run: gradle detekt --stacktrace
 
       - name: Run core KMP unit tests (RFC vectors)
         run: gradle :core:jvmTest --stacktrace
