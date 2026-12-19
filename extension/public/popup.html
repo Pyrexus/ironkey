@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IronKey</title>
+    <link rel="stylesheet" href="styles/m3-expressive.css" />
+  </head>
+  <body class="popup-body">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-badge">I</div>
+        <span>IronKey</span>
+      </div>
+      <md-text-button id="open-options">Settings</md-text-button>
+    </header>
+
+    <main id="unlock-view" class="content hidden">
+      <div class="card">
+        <div class="issuer" id="unlock-title">Unlock IronKey Vault</div>
+        <p class="label" id="unlock-subtitle">
+          100% offline AES-256-GCM vault stored locally in your browser.
+        </p>
+        <md-outlined-text-field
+          id="master-password"
+          type="password"
+          label="Master password"
+          style="width: 100%; margin-top: 12px"
+        ></md-outlined-text-field>
+        <div style="margin-top: 14px; display: flex; justify-content: flex-end">
+          <md-filled-button id="unlock-btn">Unlock</md-filled-button>
+        </div>
+      </div>
+    </main>
+
+    <main id="vault-view" class="content hidden">
+      <md-outlined-text-field
+        id="search-input"
+        label="Search accounts"
+        style="width: 100%"
+      ></md-outlined-text-field>
+
+      <div id="add-panel" class="card hidden">
+        <div class="issuer">Add account</div>
+        <md-outlined-text-field
+          id="uri-input"
+          label="otpauth:// URI or Base32 secret"
+          style="width: 100%; margin-top: 10px"
+        ></md-outlined-text-field>
+        <md-outlined-text-field
+          id="issuer-input"
+          label="Issuer (optional for URI)"
+          style="width: 100%; margin-top: 8px"
+        ></md-outlined-text-field>
+        <md-outlined-text-field
+          id="label-input"
+          label="Account label (optional for URI)"
+          style="width: 100%; margin-top: 8px"
+        ></md-outlined-text-field>
+        <div style="margin-top: 12px; display: flex; gap: 8px; justify-content: flex-end">
+          <md-text-button id="cancel-add-btn">Cancel</md-text-button>
+          <md-filled-button id="save-add-btn">Add</md-filled-button>
+        </div>
+      </div>
+
+      <div id="accounts-list" style="display: flex; flex-direction: column; gap: 12px"></div>
+    </main>
+
+    <div class="fab-wrap hidden" id="fab-wrap">
+      <md-fab id="add-fab" label="Add" variant="primary">+</md-fab>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IronKey Settings</title>
+    <link rel="stylesheet" href="styles/m3-expressive.css" />
+  </head>
+  <body>
+    <div class="options-container">
+      <header class="top-bar" style="padding-left: 0; padding-right: 0">
+        <div class="brand">
+          <div class="brand-badge">I</div>
+          <span>IronKey Settings</span>
+        </div>
+      </header>
+
+      <div class="card" style="margin-bottom: 16px; background: var(--md-sys-color-primary-container)">
+        <div class="issuer" style="color: var(--md-sys-color-on-primary-container)">
+          100% Offline Guarantee
+        </div>
+        <div class="label" style="color: var(--md-sys-color-on-primary-container); margin-top: 4px">
+          Zero network permissions. Secrets are encrypted with PBKDF2-HMAC-SHA256 + AES-256-GCM in
+          chrome.storage.local.
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 16px">
+        <div class="issuer">Appearance</div>
+        <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap">
+          <md-filter-chip id="theme-system" label="System"></md-filter-chip>
+          <md-filter-chip id="theme-light" label="Light"></md-filter-chip>
+          <md-filter-chip id="theme-dark" label="Dark"></md-filter-chip>
+          <md-filter-chip id="theme-amoled" label="AMOLED"></md-filter-chip>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="issuer">Clipboard auto-clear (seconds)</div>
+        <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap">
+          <md-filter-chip id="clip-15" label="15s"></md-filter-chip>
+          <md-filter-chip id="clip-30" label="30s"></md-filter-chip>
+          <md-filter-chip id="clip-60" label="60s"></md-filter-chip>
+          <md-filter-chip id="clip-0" label="Off"></md-filter-chip>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

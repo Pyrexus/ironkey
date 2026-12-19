@@ -1,0 +1,58 @@
+name: Extension CI
+
+on:
+  push:
+    branches: ["main", "feat/**", "fix/**", "ci/**"]
+    paths:
+      - "extension/**"
+      - ".github/workflows/extension.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "extension/**"
+      - ".github/workflows/extension.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-extension:
+    name: Typecheck, RFC Tests, Build & web-ext Lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run RFC 4226 / RFC 6238 tests
+        run: npm test
+
+      - name: Build MV3 bundle
+        run: npm run build
+
+      - name: Validate manifest & extension with web-ext lint
+        run: npx web-ext lint --source-dir dist
+
+      - name: Package MV3 zip
+        run: cd dist && zip -r ../ironkey-extension-mv3.zip .
+
+      - name: Upload Extension Artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ironkey-extension-mv3
+          path: extension/ironkey-extension-mv3.zip
+          if-no-files-found: error
