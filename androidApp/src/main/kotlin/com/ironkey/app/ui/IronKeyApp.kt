@@ -209,20 +209,20 @@ fun IronKeyApp(
                         ) {
                             when (currentTab) {
                                 TopTab.ACCOUNTS -> {
+                                    val copiedMsg = if (state.settings.clipboardTimeoutSeconds > 0) {
+                                        stringResource(
+                                            R.string.copied_code,
+                                            state.settings.clipboardTimeoutSeconds,
+                                        )
+                                    } else {
+                                        stringResource(R.string.copied_code_no_clear)
+                                    }
                                     AccountsScreen(
                                         state = state,
                                         onSearchChange = viewModel::onSearchQueryChange,
                                         onGroupSelect = viewModel::onGroupSelected,
                                         onTapAccount = { item ->
-                                            val msg = if (state.settings.clipboardTimeoutSeconds > 0) {
-                                                context.getString(
-                                                    R.string.copied_code,
-                                                    state.settings.clipboardTimeoutSeconds,
-                                                )
-                                            } else {
-                                                context.getString(R.string.copied_code_no_clear)
-                                            }
-                                            viewModel.onCopyOrReveal(item, msg)
+                                            viewModel.onCopyOrReveal(item, copiedMsg)
                                         },
                                         onLongPressAccount = { item ->
                                             actionTarget = item.account
