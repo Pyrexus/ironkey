@@ -26,7 +26,7 @@ class Base32Test {
 
     @Test
     fun `decode ignores spaces hyphens and lowercase`() {
-        val decoded = Base32.decode("jbsw y3dp-ebee")
+        val decoded = Base32.decode("jbsw y3dp-ee")
         assertEquals("Hello!", decoded.decodeToString())
     }
 
