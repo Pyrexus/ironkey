@@ -79,7 +79,7 @@ jobs:
   verify-live:
     name: Playwright Live-Site Verification
     needs: deploy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Set up Node.js
         uses: actions/setup-node@v4

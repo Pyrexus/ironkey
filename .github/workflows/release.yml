@@ -43,7 +43,7 @@ jobs:
         run: gradle :core:jvmTest :androidApp:testDebugUnitTest --stacktrace
 
       - name: Assemble Release APKs
-        run: gradle :androidApp:assembleRelease --stacktrace
+        run: gradle :androidApp:assembleDebug :androidApp:assembleRelease --stacktrace
 
       - name: Permission & Size Gate (< 5 MB)
         run: |
