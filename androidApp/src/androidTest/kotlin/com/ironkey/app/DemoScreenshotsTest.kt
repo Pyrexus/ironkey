@@ -1,6 +1,9 @@
 package com.ironkey.app
 
+import android.content.ContentValues
 import android.graphics.Bitmap
+import android.os.Environment
+import android.provider.MediaStore
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -36,13 +39,8 @@ class DemoScreenshotsTest : KoinComponent {
 
     @Test
     fun captureDemoScreens() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val outDir = File(instrumentation.targetContext.filesDir, "screenshots").apply {
-            mkdirs()
-        }
-
         composeRule.waitForIdle()
-        saveScreenshot(outDir, "01-onboarding.png")
+        saveScreenshot("01-onboarding.png")
 
         // Advance onboarding
         if (composeRule.onAllNodesWithText("Next").fetchSemanticsNodes().isNotEmpty()) {
@@ -52,7 +50,7 @@ class DemoScreenshotsTest : KoinComponent {
             composeRule.waitForIdle()
         }
 
-        saveScreenshot(outDir, "02-empty-state.png")
+        saveScreenshot("02-empty-state.png")
 
         // Seed DEMO accounts only (fake secrets)
         runBlocking {
@@ -85,24 +83,35 @@ class DemoScreenshotsTest : KoinComponent {
 
         composeRule.waitForIdle()
         Thread.sleep(500)
-        saveScreenshot(outDir, "03-accounts-list.png")
+        saveScreenshot("03-accounts-list.png")
 
         // Open Settings tab
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.waitForIdle()
-        saveScreenshot(outDir, "04-settings.png")
+        saveScreenshot("04-settings.png")
 
         // Back to Accounts & open Add menu
         composeRule.onNodeWithText("Accounts").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Add account").performClick()
         composeRule.waitForIdle()
-        saveScreenshot(outDir, "05-add-menu.png")
+        saveScreenshot("05-add-menu.png")
     }
 
-    private fun saveScreenshot(dir: File, name: String) {
+    private fun saveScreenshot(name: String) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, name)
+            put(MediaStore.Downloads.MIME_TYPE, "image/png")
+            put(
+                MediaStore.Downloads.RELATIVE_PATH,
+                "${Environment.DIRECTORY_DOWNLOADS}/ironkey-screenshots",
+            )
+        }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return
         val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
-        FileOutputStream(File(dir, name)).use { out ->
+        resolver.openOutputStream(uri)?.use { out ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 95, out)
         }
         bitmap.recycle()
