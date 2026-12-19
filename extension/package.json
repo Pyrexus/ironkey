@@ -1,0 +1,21 @@
+{
+  "name": "ironkey-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test test/otp.test.ts",
+    "build": "node build.mjs",
+    "lint:webext": "web-ext lint --source-dir dist"
+  },
+  "dependencies": {
+    "@material/web": "^2.2.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.313",
+    "esbuild": "^0.25.2",
+    "typescript": "^5.8.2",
+    "web-ext": "^8.5.0"
+  }
+}
