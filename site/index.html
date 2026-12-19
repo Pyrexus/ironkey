@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IronKey — Offline, Open-Source TOTP Authenticator by Quanta Lab</title>
+    <meta
+      name="description"
+      content="IronKey is a 100% offline, open-source TOTP & HOTP authenticator built with Material 3 Expressive. Zero internet permission, AES-256-GCM hardware-backed encryption, under 5 MB APK. By Quanta Lab."
+    />
+    <meta name="theme-color" content="#1a56db" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121318" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="site.webmanifest" />
+    <link rel="canonical" href="https://pyrexus.github.io/ironkey/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="IronKey — Offline, Open-Source TOTP Authenticator" />
+    <meta
+      property="og:description"
+      content="Zero internet permission. AES-256-GCM Keystore encryption. Scales to 100,000+ accounts. Material 3 Expressive. By Quanta Lab."
+    />
+    <meta property="og:url" content="https://pyrexus.github.io/ironkey/" />
+    <meta property="og:image" content="https://pyrexus.github.io/ironkey/og-image.svg" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="IronKey — Offline, Open-Source TOTP Authenticator" />
+    <meta
+      name="twitter:description"
+      content="100% offline 2FA for Android and Browser Extension. Under 5 MB, GPL-3.0, zero telemetry. By Quanta Lab."
+    />
+    <meta name="twitter:image" content="https://pyrexus.github.io/ironkey/og-image.svg" />
+
+    <link rel="stylesheet" href="styles.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "IronKey",
+        "operatingSystem": "Android, Chrome, Edge, Firefox",
+        "applicationCategory": "SecurityApplication",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "author": {
+          "@type": "Organization",
+          "name": "Quanta Lab"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="nav-wrap">
+      <nav class="nav container" aria-label="Primary">
+        <a class="brand" href="#top">
+          <span class="brand-mark" aria-hidden="true">I</span>
+          <span>IronKey</span>
+        </a>
+        <div class="nav-links">
+          <a href="#features">Features</a>
+          <a href="#verify">Verify</a>
+          <a href="#downloads">Downloads</a>
+          <a href="#faq">FAQ</a>
+          <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme">
+            Theme
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section id="top" class="hero container">
+        <div class="pill">100% Offline · Zero Internet Permission · GPL-3.0</div>
+        <h1>Your 2FA secrets belong on your device. Nowhere else.</h1>
+        <p class="lead">
+          IronKey is a fast, open-source TOTP &amp; HOTP authenticator by
+          <strong>Quanta Lab</strong>, built with Google’s <strong>Material 3 Expressive</strong>.
+          Hardware-backed AES-256-GCM encryption, scales smoothly to 100,000+ accounts, and ships in
+          an APK under 5&nbsp;MB.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#downloads">Download IronKey</a>
+          <a
+            class="btn btn-tonal"
+            href="https://github.com/Pyrexus/ironkey"
+            rel="noopener noreferrer"
+          >
+            View Source on GitHub
+          </a>
+        </div>
+        <div class="trust-strip" aria-label="Key guarantees">
+          <span><strong>0</strong> network permissions</span>
+          <span><strong>&lt; 5 MB</strong> release APK</span>
+          <span><strong>AES-256-GCM</strong> Android Keystore</span>
+          <span><strong>RFC 6238 / 4226</strong> verified</span>
+        </div>
+      </section>
+
+      <section id="features" class="section container">
+        <h2>Built for speed, clarity, and scale</h2>
+        <div class="grid-3">
+          <article class="card">
+            <h3>100,000+ Accounts, 60+ FPS</h3>
+            <p>
+              Indexed SQLite/Room storage with debounced search, groups, pinned favorites, and stable
+              keys so even massive vaults scroll effortlessly.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Every Way to Import</h3>
+            <p>
+              Scan QR codes offline with CameraX + ZXing, pick an image from your gallery, paste
+              <code>otpauth://</code> links, or migrate from Google Authenticator.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Material 3 Expressive</h3>
+            <p>
+              Dynamic Material You color, spring motion, wavy countdown progress, tap-to-copy with
+              auto-clear, and adaptive layouts for phones, foldables, and tablets.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Hardware-Backed Vault</h3>
+            <p>
+              Secrets are encrypted with AES-256-GCM using Android Keystore (StrongBox when
+              available), protected by biometric/device lock and <code>FLAG_SECURE</code>.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Encrypted Backups Only</h3>
+            <p>
+              <code>android:allowBackup="false"</code> disables cloud backups. Export and restore
+              offline using password-protected PBKDF2 + AES-256-GCM <code>.ironkey</code> files.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Browser Extension</h3>
+            <p>
+              Matching Material 3 Expressive MV3 extension for Chrome, Edge, and Firefox with
+              one-click copy and WebCrypto AES-256-GCM local storage.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="verify" class="section container">
+        <div class="verify-banner">
+          <div>
+            <h2>Don’t trust us. Verify us.</h2>
+            <p>
+              Every push runs automated GitHub Actions gates: <code>INTERNET</code> permission
+              rejection on the merged manifest and built APKs, strict 5&nbsp;MB APK size enforcement,
+              RFC 4226 / RFC 6238 test vectors, Detekt, Android Lint, and CodeQL.
+            </p>
+          </div>
+          <div class="verify-links">
+            <a
+              class="btn btn-tonal"
+              href="https://github.com/Pyrexus/ironkey/actions/workflows/ci.yml"
+              rel="noopener noreferrer"
+            >
+              Inspect Android CI
+            </a>
+            <a
+              class="btn btn-tonal"
+              href="https://github.com/Pyrexus/ironkey/blob/main/SECURITY.md"
+              rel="noopener noreferrer"
+            >
+              Read SECURITY.md
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section id="screenshots" class="section container">
+        <h2>Inside IronKey</h2>
+        <p class="section-sub">
+          Real Material 3 Expressive UI — light, dark, AMOLED, and adaptive tablet layouts.
+        </p>
+        <div id="screenshot-grid" class="grid-3">
+          <figure class="card shot-card">
+            <div class="shot-placeholder">
+              <strong>Accounts Vault</strong>
+              <span>Grouped TOTP codes with wavy countdown &amp; pinned favorites</span>
+            </div>
+            <figcaption>Accounts List (Material 3 Expressive)</figcaption>
+          </figure>
+          <figure class="card shot-card">
+            <div class="shot-placeholder">
+              <strong>Offline QR Scanner</strong>
+              <span>CameraX + ZXing-core · Google Authenticator migration</span>
+            </div>
+            <figcaption>QR &amp; Gallery Import</figcaption>
+          </figure>
+          <figure class="card shot-card">
+            <div class="shot-placeholder">
+              <strong>Security &amp; Backups</strong>
+              <span>Biometric lock · Clipboard auto-clear · AES-GCM export</span>
+            </div>
+            <figcaption>Settings &amp; Encrypted Backup</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="downloads" class="section container">
+        <h2>Downloads</h2>
+        <p class="section-sub">
+          Pre-release builds are compiled reproducibly via GitHub Actions. Verify SHA-256 checksums
+          before installing.
+        </p>
+        <div class="grid-3">
+          <article class="card">
+            <h3>Android (Phase 1)</h3>
+            <p>Universal &amp; ABI-split APKs (&lt; 5 MB, Android 8.0+ / API 26+).</p>
+            <a
+              class="btn btn-primary"
+              href="https://github.com/Pyrexus/ironkey/actions/workflows/ci.yml"
+              rel="noopener noreferrer"
+            >
+              Get Latest CI APK
+            </a>
+          </article>
+          <article class="card">
+            <h3>Browser Extension (MV3)</h3>
+            <p>Chrome, Edge, and Firefox — zero network permissions, WebCrypto vault.</p>
+            <a
+              class="btn btn-tonal"
+              href="https://github.com/Pyrexus/ironkey/actions/workflows/extension.yml"
+              rel="noopener noreferrer"
+            >
+              Get Extension ZIP
+            </a>
+          </article>
+          <article class="card">
+            <h3>Desktop (Phase 2)</h3>
+            <p>Windows, Linux, and macOS via Compose Multiplatform sharing <code>:core</code>.</p>
+            <a
+              class="btn btn-tonal"
+              href="https://github.com/Pyrexus/ironkey/releases"
+              rel="noopener noreferrer"
+            >
+              View Releases
+            </a>
+          </article>
+        </div>
+      </section>
+
+      <section id="faq" class="section container">
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details class="card">
+            <summary>Is IronKey safe to use for my accounts?</summary>
+            <p>
+              Yes. IronKey has zero <code>INTERNET</code> permission, encrypts every secret with
+              AES-256-GCM in hardware-backed Android Keystore, blocks screenshots via
+              <code>FLAG_SECURE</code>, and is 100% open source under GPL-3.0.
+            </p>
+          </details>
+          <details class="card">
+            <summary>How do I back up my accounts?</summary>
+            <p>
+              Open <strong>Settings → Export encrypted backup</strong>. Your vault is encrypted with
+              a password you choose using PBKDF2-HMAC-SHA256 (210,000 iterations) + AES-256-GCM into
+              a portable <code>.ironkey</code> file.
+            </p>
+          </details>
+          <details class="card">
+            <summary>How do I move from Google Authenticator?</summary>
+            <p>
+              In Google Authenticator, tap <strong>Transfer accounts → Export</strong> to show the
+              migration QR code, then scan it directly with IronKey’s QR scanner.
+            </p>
+          </details>
+          <details class="card">
+            <summary>Why is there no cloud sync?</summary>
+            <p>
+              Cloud sync requires network permissions and server trust. By staying 100% offline with
+              zero internet access, IronKey eliminates remote attack surfaces completely.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer container">
+      <div>
+        <strong>IronKey</strong> · A project by <strong>Quanta Lab</strong> · Licensed under
+        <a href="https://github.com/Pyrexus/ironkey/blob/main/LICENSE" rel="noopener noreferrer">
+          GPL-3.0
+        </a>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/Pyrexus/ironkey" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/Pyrexus/ironkey/issues" rel="noopener noreferrer">Issues</a>
+        <a
+          href="https://github.com/Pyrexus/ironkey/blob/main/SECURITY.md"
+          rel="noopener noreferrer"
+        >
+          Security
+        </a>
+      </div>
+    </footer>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>

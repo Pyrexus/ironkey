@@ -2,9 +2,12 @@
 
 # IronKey
 
-**A 100% offline, open-source TOTP & HOTP authenticator built with Kotlin, Jetpack Compose & Material 3 Expressive.**
+**A 100% offline, open-source TOTP & HOTP authenticator by [Quanta Lab](https://pyrexus.github.io/ironkey/), built with Kotlin, Jetpack Compose, Material 3 Expressive & MV3 Browser Extension.**
 
+[![Website](https://img.shields.io/badge/Website-pyrexus.github.io%2Fironkey-1a56db)](https://pyrexus.github.io/ironkey/)
 [![CI](https://github.com/Pyrexus/ironkey/actions/workflows/ci.yml/badge.svg)](https://github.com/Pyrexus/ironkey/actions/workflows/ci.yml)
+[![Extension CI](https://github.com/Pyrexus/ironkey/actions/workflows/extension.yml/badge.svg)](https://github.com/Pyrexus/ironkey/actions/workflows/extension.yml)
+[![Pages](https://github.com/Pyrexus/ironkey/actions/workflows/pages.yml/badge.svg)](https://github.com/Pyrexus/ironkey/actions/workflows/pages.yml)
 [![CodeQL](https://github.com/Pyrexus/ironkey/actions/workflows/codeql.yml/badge.svg)](https://github.com/Pyrexus/ironkey/actions/workflows/codeql.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![No Internet Permission](https://img.shields.io/badge/INTERNET%20permission-NONE-brightgreen.svg)](#security--privacy-model)
@@ -83,4 +86,4 @@ All builds, lint checks, RFC test vectors, permission gates, and APK size checks
 
 ## License
 
-IronKey is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License v3.0** as published by the Free Software Foundation. See [LICENSE](LICENSE).
+IronKey is a project by **Quanta Lab**, released under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).

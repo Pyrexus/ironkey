@@ -1,0 +1,15 @@
+{
+  "name": "IronKey Authenticator",
+  "short_name": "IronKey",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#faf9fd",
+  "theme_color": "#1a56db",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
