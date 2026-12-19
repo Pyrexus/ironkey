@@ -8,10 +8,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class IronKeyBackupCodecTest {
-
     @Test
     fun `encrypted backup round-trips accounts and rejects wrong password`() {
-        val accounts = listOf(
+        val accounts =
+            listOf(
             OtpAccount(
                 issuer = "GitHub",
                 label = "octocat",

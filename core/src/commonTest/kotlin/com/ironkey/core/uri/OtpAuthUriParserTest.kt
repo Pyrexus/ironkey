@@ -7,11 +7,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class OtpAuthUriParserTest {
-
     @Test
     fun `parses standard TOTP URI with issuer and parameters`() {
         val uri =
-            "otpauth://totp/GitHub:octocat%40github.com?secret=JBSWY3DPEHPK3PXP&issuer=GitHub&algorithm=SHA256&digits=8&period=60"
+            "otpauth://totp/GitHub:octocat%40github.com" +
+                "?secret=JBSWY3DPEHPK3PXP&issuer=GitHub&algorithm=SHA256&digits=8&period=60"
         val account = OtpAuthUriParser.parse(uri)
         assertEquals("GitHub", account.issuer)
         assertEquals("octocat@github.com", account.label)
@@ -34,9 +34,11 @@ class OtpAuthUriParserTest {
 
     @Test
     fun `round-trips URI`() {
-        val original = OtpAuthUriParser.parse(
-            "otpauth://totp/Acme:bob%40acme.org?secret=JBSWY3DPEHPK3PXP&issuer=Acme&algorithm=SHA1&digits=6&period=30",
-        )
+        val original =
+            OtpAuthUriParser.parse(
+                "otpauth://totp/Acme:bob%40acme.org" +
+                    "?secret=JBSWY3DPEHPK3PXP&issuer=Acme&algorithm=SHA1&digits=6&period=30",
+            )
         val serialized = OtpAuthUriParser.toUri(original)
         val reparsed = OtpAuthUriParser.parse(serialized)
         assertEquals(original, reparsed)

@@ -5,13 +5,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class OtpGeneratorTest {
-
     // RFC 4226 Appendix D — Secret: "12345678901234567890"
     private val rfc4226Secret = "12345678901234567890".encodeToByteArray()
 
     @Test
     fun `RFC 4226 Appendix D HOTP test vectors`() {
-        val expected = listOf(
+        val expected =
+            listOf(
             "755224",
             "287082",
             "359152",
@@ -49,7 +49,8 @@ class OtpGeneratorTest {
             val secret: ByteArray,
         )
 
-        val vectors = listOf(
+        val vectors =
+            listOf(
             Vector(59L, "94287082", OtpAlgorithm.SHA1, rfc6238SecretSha1),
             Vector(59L, "46119246", OtpAlgorithm.SHA256, rfc6238SecretSha256),
             Vector(59L, "90693936", OtpAlgorithm.SHA512, rfc6238SecretSha512),

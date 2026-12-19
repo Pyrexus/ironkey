@@ -6,10 +6,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class Base32Test {
-
     @Test
     fun `RFC 4648 Base32 test vectors`() {
-        val vectors = listOf(
+        val vectors =
+            listOf(
             "" to "",
             "f" to "MY======",
             "fo" to "MZXQ====",

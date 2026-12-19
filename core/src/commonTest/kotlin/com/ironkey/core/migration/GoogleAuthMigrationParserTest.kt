@@ -6,22 +6,16 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class GoogleAuthMigrationParserTest {
-
     @Test
     fun `parses Google Authenticator migration payload`() {
         // Minimal protobuf MigrationPayload with 1 OtpParameters:
-        // secret="Hello!" (6 bytes: 48 65 6c 6c 6f 21 -> JBSWY3DPEBQQ), name="alice@example.com", issuer="Example",
-        // algorithm=SHA1(1), digits=SIX(1), type=TOTP(2)
-        val entry = byteArrayOf(
-            0x0A, 0x06, 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x21, // field 1: secret
-            0x12, 0x11, // field 2: name (17 bytes)
-        ) + "alice@example.com".encodeToByteArray() + byteArrayOf(
-            0x1A, 0x07, // field 3: issuer (7 bytes)
-        ) + "Example".encodeToByteArray() + byteArrayOf(
-            0x20, 0x01, // field 4: algorithm = SHA1
-            0x28, 0x01, // field 5: digits = 6
-            0x30, 0x02, // field 6: type = TOTP
-        )
+        // secret="Hello!", name="alice@example.com", issuer="Example", SHA1, 6 digits, TOTP
+        val entry =
+            byteArrayOf(0x0A, 0x06, 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x21, 0x12, 0x11) +
+                "alice@example.com".encodeToByteArray() +
+                byteArrayOf(0x1A, 0x07) +
+                "Example".encodeToByteArray() +
+                byteArrayOf(0x20, 0x01, 0x28, 0x01, 0x30, 0x02)
         val payload = byteArrayOf(0x0A, entry.size.toByte()) + entry
         val accounts = GoogleAuthMigrationParser.decodeMigrationPayload(payload)
 
