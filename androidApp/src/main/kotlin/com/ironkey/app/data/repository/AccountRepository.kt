@@ -36,44 +36,54 @@ class AccountRepository(
 
     fun observeGroups(): Flow<List<String>> = dao.observeGroups()
 
-    suspend fun addAccount(account: OtpAccount): Long = withContext(Dispatchers.IO) {
-        val nextOrder = if (account.sortOrder > 0) account.sortOrder else dao.maxSortOrder() + 1
-        dao.insert(account.copy(sortOrder = nextOrder).toEntity())
-    }
-
-    suspend fun importUri(rawUri: String): Int = withContext(Dispatchers.IO) {
-        val trimmed = rawUri.trim()
-        val accounts = when {
-            trimmed.startsWith("otpauth-migration://", ignoreCase = true) ->
-                GoogleAuthMigrationParser.parse(trimmed)
-            trimmed.startsWith("otpauth://", ignoreCase = true) ->
-                listOf(OtpAuthUriParser.parse(trimmed))
-            else -> throw IllegalArgumentException("Unsupported URI scheme")
+    suspend fun addAccount(account: OtpAccount): Long =
+        withContext(Dispatchers.IO) {
+            val nextOrder = if (account.sortOrder > 0) account.sortOrder else dao.maxSortOrder() + 1
+            dao.insert(account.copy(sortOrder = nextOrder).toEntity())
         }
-        var order = dao.maxSortOrder()
-        val entities = accounts.map { acc ->
-            order += 1
-            acc.copy(sortOrder = order).toEntity()
+
+    suspend fun importUri(rawUri: String): Int =
+        withContext(Dispatchers.IO) {
+            val trimmed = rawUri.trim()
+            val accounts =
+                when {
+                    trimmed.startsWith("otpauth-migration://", ignoreCase = true) ->
+                        GoogleAuthMigrationParser.parse(trimmed)
+                    trimmed.startsWith("otpauth://", ignoreCase = true) ->
+                        listOf(OtpAuthUriParser.parse(trimmed))
+                    else -> throw IllegalArgumentException("Unsupported URI scheme")
+                }
+            var order = dao.maxSortOrder()
+            val entities =
+                accounts.map { acc ->
+                    order += 1
+                    acc.copy(sortOrder = order).toEntity()
+                }
+            dao.insertAll(entities)
+            entities.size
         }
-        dao.insertAll(entities)
-        entities.size
-    }
 
-    suspend fun updateAccount(account: OtpAccount) = withContext(Dispatchers.IO) {
-        dao.update(account.toEntity())
-    }
+    suspend fun updateAccount(account: OtpAccount) =
+        withContext(Dispatchers.IO) {
+            dao.update(account.toEntity())
+        }
 
-    suspend fun setPinned(id: Long, pinned: Boolean) = withContext(Dispatchers.IO) {
+    suspend fun setPinned(
+        id: Long,
+        pinned: Boolean,
+    ) = withContext(Dispatchers.IO) {
         dao.setPinned(id, pinned)
     }
 
-    suspend fun incrementHotp(id: Long) = withContext(Dispatchers.IO) {
-        dao.incrementCounter(id)
-    }
+    suspend fun incrementHotp(id: Long) =
+        withContext(Dispatchers.IO) {
+            dao.incrementCounter(id)
+        }
 
-    suspend fun deleteAccount(id: Long) = withContext(Dispatchers.IO) {
-        dao.deleteById(id)
-    }
+    suspend fun deleteAccount(id: Long) =
+        withContext(Dispatchers.IO) {
+            dao.deleteById(id)
+        }
 
     suspend fun exportEncryptedBackup(password: CharArray): ByteArray = withContext(Dispatchers.Default) {
         val accounts = withContext(Dispatchers.IO) { dao.getAllOnce() }.map { it.toDomain() }

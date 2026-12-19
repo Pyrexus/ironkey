@@ -45,7 +45,10 @@ interface AccountDao {
     suspend fun update(entity: AccountEntity)
 
     @Query("UPDATE accounts SET pinned = :pinned WHERE id = :id")
-    suspend fun setPinned(id: Long, pinned: Boolean)
+    suspend fun setPinned(
+        id: Long,
+        pinned: Boolean,
+    )
 
     @Query("UPDATE accounts SET counter = counter + 1 WHERE id = :id")
     suspend fun incrementCounter(id: Long)

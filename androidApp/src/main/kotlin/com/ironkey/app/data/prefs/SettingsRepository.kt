@@ -35,21 +35,23 @@ data class AppSettings(
 )
 
 class SettingsRepository(private val context: Context) {
-
-    val settings: Flow<AppSettings> = context.dataStore.data.map { prefs ->
-        AppSettings(
-            themeMode = prefs[KEY_THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
-                ?: ThemeMode.SYSTEM,
-            dynamicColor = prefs[KEY_DYNAMIC_COLOR] ?: true,
-            biometricLockEnabled = prefs[KEY_BIOMETRIC_LOCK] ?: false,
-            hideCodesUntilTapped = prefs[KEY_HIDE_CODES] ?: false,
-            showNextCode = prefs[KEY_NEXT_CODE] ?: false,
-            clipboardTimeoutSeconds = prefs[KEY_CLIPBOARD_TIMEOUT] ?: 30,
-            sortMode = prefs[KEY_SORT_MODE]?.let { runCatching { SortMode.valueOf(it) }.getOrNull() }
-                ?: SortMode.CUSTOM,
-            onboardingCompleted = prefs[KEY_ONBOARDING] ?: false,
-        )
-    }
+    val settings: Flow<AppSettings> =
+        context.dataStore.data.map { prefs ->
+            AppSettings(
+                themeMode =
+                    prefs[KEY_THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
+                        ?: ThemeMode.SYSTEM,
+                dynamicColor = prefs[KEY_DYNAMIC_COLOR] ?: true,
+                biometricLockEnabled = prefs[KEY_BIOMETRIC_LOCK] ?: false,
+                hideCodesUntilTapped = prefs[KEY_HIDE_CODES] ?: false,
+                showNextCode = prefs[KEY_NEXT_CODE] ?: false,
+                clipboardTimeoutSeconds = prefs[KEY_CLIPBOARD_TIMEOUT] ?: 30,
+                sortMode =
+                    prefs[KEY_SORT_MODE]?.let { runCatching { SortMode.valueOf(it) }.getOrNull() }
+                        ?: SortMode.CUSTOM,
+                onboardingCompleted = prefs[KEY_ONBOARDING] ?: false,
+            )
+        }
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { it[KEY_THEME] = mode.name }
