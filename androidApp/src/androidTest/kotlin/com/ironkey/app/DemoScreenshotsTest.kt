@@ -1,10 +1,13 @@
 package com.ironkey.app
 
 import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -34,7 +37,7 @@ class DemoScreenshotsTest : KoinComponent {
     @Test
     fun captureDemoScreens() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val outDir = File(instrumentation.targetContext.getExternalFilesDir(null), "screenshots").apply {
+        val outDir = File(instrumentation.targetContext.filesDir, "screenshots").apply {
             mkdirs()
         }
 
@@ -98,7 +101,7 @@ class DemoScreenshotsTest : KoinComponent {
     }
 
     private fun saveScreenshot(dir: File, name: String) {
-        val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         FileOutputStream(File(dir, name)).use { out ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 95, out)
         }
