@@ -8,6 +8,7 @@ kotlin {
     androidLibrary {
         namespace = "com.ironkey.core"
         compileSdk = 37
+        compileSdkMinor = 1
         minSdk = 26
     }
 
