@@ -5,10 +5,9 @@ plugins {
 
 kotlin {
     jvm()
-    androidLibrary {
+    android {
         namespace = "com.ironkey.core"
         compileSdk = 37
-        compileSdkMinor = 1
         minSdk = 26
     }
 
