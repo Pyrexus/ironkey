@@ -45,9 +45,7 @@ jobs:
           script: |
             gradle :androidApp:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.ironkey.app.DemoScreenshotsTest
             mkdir -p raw-screenshots/screenshots
-            for f in $(adb shell "run-as com.ironkey.app.debug ls files/screenshots" | tr -d '\r'); do
-              adb exec-out run-as com.ironkey.app.debug cat "files/screenshots/$f" > "raw-screenshots/screenshots/$f"
-            done
+            for f in $(adb shell "run-as com.ironkey.app.debug ls files/screenshots" | tr -d '\r'); do adb exec-out run-as com.ironkey.app.debug cat "files/screenshots/$f" > "raw-screenshots/screenshots/$f"; done
 
       - name: Optimize screenshots to WebP
         run: |
