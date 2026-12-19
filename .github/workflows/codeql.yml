@@ -43,7 +43,7 @@ jobs:
           languages: ${{ matrix.language }}
 
       - name: Build for CodeQL
-        run: gradle :core:jvmMainClasses :androidApp:compileDebugKotlin --stacktrace
+        run: gradle :core:jvmMainClasses :androidApp:compileDebugKotlin --no-build-cache --rerun-tasks --stacktrace
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@6c5e0c29fc5fd9142d11e4ec66d615dd8aeeb0fc # v3
