@@ -21,18 +21,27 @@ concurrency:
 
 jobs:
   lighthouse:
-    name: Lighthouse CI (95+ Gate)
+    name: Screenshot Gate & Lighthouse CI (95+)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Copy real screenshots if available
+      - name: Stage screenshots and verify no missing images
         run: |
-          if [ -d "docs/screenshots" ] && [ "$(ls -A docs/screenshots)" ]; then
-            mkdir -p site/screenshots
-            cp -r docs/screenshots/* site/screenshots/
+          set -euo pipefail
+          if [ ! -d "docs/screenshots" ] || [ -z "$(ls -A docs/screenshots/*.webp 2>/dev/null)" ]; then
+            echo "::error::No WebP screenshots found in docs/screenshots/"
+            exit 1
           fi
+          mkdir -p site/screenshots
+          cp -r docs/screenshots/* site/screenshots/
+          for src in $(grep -oE 'screenshots/[A-Za-z0-9._-]+\.webp' site/index.html | sort -u); do
+            if [ ! -f "site/$src" ]; then
+              echo "::error::Missing image referenced by site/index.html: site/$src"
+              exit 1
+            fi
+          done
 
       - name: Run Lighthouse CI
         uses: treosh/lighthouse-ci-action@512cc908a55bfb0ad231facca52adf3d3a651df4 # v12
@@ -50,12 +59,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Copy real screenshots if available
+      - name: Stage screenshots
         run: |
-          if [ -d "docs/screenshots" ] && [ "$(ls -A docs/screenshots)" ]; then
-            mkdir -p site/screenshots
-            cp -r docs/screenshots/* site/screenshots/
-          fi
+          mkdir -p site/screenshots
+          cp -r docs/screenshots/* site/screenshots/
 
       - name: Configure Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
@@ -68,3 +75,45 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+  verify-live:
+    name: Playwright Live-Site Verification
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify live URL renders real screenshots (Desktop & Mobile)
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright@1.51.1
+          npx playwright install chromium
+          node -e '
+            import("playwright").then(async ({ chromium }) => {
+              const browser = await chromium.launch();
+              for (const [name, vp] of [["desktop", { width: 1440, height: 900 }], ["mobile", { width: 390, height: 844 }]]) {
+                const page = await browser.newPage({ viewport: vp });
+                await page.goto("https://pyrexus.github.io/ironkey/", { waitUntil: "networkidle" });
+                const broken = await page.evaluate(() =>
+                  Array.from(document.querySelectorAll("img"))
+                    .filter(img => !img.complete || img.naturalWidth === 0)
+                    .map(img => img.src)
+                );
+                if (broken.length > 0) {
+                  throw new Error(`Broken images on ${name}: ${broken.join(", ")}`);
+                }
+                await page.screenshot({ path: `live-${name}.png`, fullPage: true });
+              }
+              await browser.close();
+            });
+          '
+
+      - name: Upload Live Site Screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: live-site-screenshots
+          path: live-*.png
+          if-no-files-found: error

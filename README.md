@@ -1,6 +1,6 @@
 <div align="center">
 
-# IronKey
+<img src="docs/brand/ironkey-wordmark.svg" alt="Iron Key by Quanta Lab" width="380" />
 
 **A 100% offline, open-source TOTP & HOTP authenticator by [Quanta Lab](https://pyrexus.github.io/ironkey/), built with Kotlin, Jetpack Compose, Material 3 Expressive & MV3 Browser Extension.**
 
@@ -49,6 +49,14 @@
 2. **CI-Enforced `INTERNET` Permission Gate**: Every push and PR inspects the merged `AndroidManifest.xml` / built APK and fails if `android.permission.INTERNET` appears anywhere.
 3. **CI-Enforced Size Gate**: Release APK must stay strictly under **5 MB** (`5,242,880` bytes).
 4. See [SECURITY.md](SECURITY.md) for the full threat model and vulnerability disclosure process.
+
+---
+
+## Screenshots (Real Android Emulator — Demo Data)
+
+| Accounts Vault | Add Menu | Settings |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/03-accounts-list.webp" width="220" alt="Iron Key Accounts List" /> | <img src="docs/screenshots/05-add-menu.webp" width="220" alt="Iron Key Add Account Menu" /> | <img src="docs/screenshots/04-settings.webp" width="220" alt="Iron Key Settings" /> |
 
 ---
 

@@ -11,3 +11,23 @@ if (toggle) {
     localStorage.setItem('ironkey-site-theme', next);
   });
 }
+
+const tabs = document.querySelectorAll('.shot-tab');
+const showcaseImg = document.getElementById('showcase-img');
+const showcaseCaption = document.getElementById('showcase-caption');
+
+tabs.forEach((tab) => {
+  tab.addEventListener('click', () => {
+    const src = tab.getAttribute('data-src');
+    const caption = tab.getAttribute('data-caption');
+    if (!src || !showcaseImg || !showcaseCaption) return;
+    tabs.forEach((t) => {
+      t.classList.remove('active');
+      t.setAttribute('aria-selected', 'false');
+    });
+    tab.classList.add('active');
+    tab.setAttribute('aria-selected', 'true');
+    showcaseImg.setAttribute('src', src);
+    showcaseCaption.textContent = caption ?? '';
+  });
+});

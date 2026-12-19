@@ -1,10 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#121318"/>
-  <rect x="64" y="64" width="1072" height="502" rx="40" fill="#1a1b20"/>
-  <circle cx="152" cy="152" r="44" fill="#1a56db"/>
-  <text x="152" y="168" font-family="system-ui, sans-serif" font-size="44" font-weight="800" fill="#ffffff" text-anchor="middle">I</text>
-  <text x="220" y="166" font-family="system-ui, sans-serif" font-size="42" font-weight="700" fill="#e3e2e6">IronKey</text>
-  <text x="108" y="280" font-family="system-ui, sans-serif" font-size="58" font-weight="800" fill="#ffffff">100% Offline TOTP Authenticator</text>
-  <text x="108" y="348" font-family="system-ui, sans-serif" font-size="30" fill="#b4c5ff">Zero internet permission · AES-256-GCM Keystore · &lt; 5 MB APK</text>
-  <text x="108" y="486" font-family="system-ui, sans-serif" font-size="26" fill="#c4c6d0">Material 3 Expressive · GPL-3.0 · Built by Quanta Lab</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#09090B"/>
+  <rect x="56" y="56" width="1088" height="518" rx="32" fill="#111114" stroke="#27272A" stroke-width="2"/>
+  <rect x="112" y="120" width="96" height="96" rx="24" fill="#0F172A"/>
+  <path d="M160 135L138 144.8V164.2C138 179.5 147.4 193.6 160 199.3C172.6 193.6 182 179.5 182 164.2V144.8L160 135Z" fill="#1A56DB"/>
+  <circle cx="160" cy="159" r="8" fill="#FFFFFF"/>
+  <path d="M156.2 164.5H163.8L165.5 182.5H154.5L156.2 164.5Z" fill="#FFFFFF"/>
+  <text x="232" y="182" font-family="system-ui, -apple-system, sans-serif" font-size="44" font-weight="700" fill="#FAFAFA">Iron Key</text>
+  <text x="112" y="294" font-family="system-ui, -apple-system, sans-serif" font-size="56" font-weight="700" fill="#FFFFFF">Offline TOTP Authenticator</text>
+  <text x="112" y="360" font-family="system-ui, -apple-system, sans-serif" font-size="28" fill="#A1A1AA">Zero INTERNET permission · AES-256-GCM Keystore · &lt; 5 MB APK</text>
+  <text x="112" y="492" font-family="system-ui, -apple-system, sans-serif" font-size="24" fill="#71717A">Material 3 Expressive · GPL-3.0 · Quanta Lab</text>
 </svg>
