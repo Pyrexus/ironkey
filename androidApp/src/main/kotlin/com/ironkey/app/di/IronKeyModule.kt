@@ -1,7 +1,7 @@
 package com.ironkey.app.di
 
 import androidx.room.Room
-import com.ironkey.app.data.db.ironkeyDatabase
+import com.ironkey.app.data.db.IronKeyDatabase
 import com.ironkey.app.data.prefs.SettingsRepository
 import com.ironkey.app.data.repository.AccountRepository
 import com.ironkey.app.security.ClipboardHelper

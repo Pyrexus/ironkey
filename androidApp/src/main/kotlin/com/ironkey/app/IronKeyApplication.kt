@@ -1,7 +1,7 @@
 package com.ironkey.app
 
 import android.app.Application
-import com.ironkey.app.di.ironkeyModule
+import com.ironkey.app.di.IronKeyModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 

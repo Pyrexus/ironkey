@@ -4,7 +4,7 @@ import com.ironkey.app.data.db.AccountDao
 import com.ironkey.app.data.db.AccountEntity
 import com.ironkey.app.data.prefs.SortMode
 import com.ironkey.app.security.KeystoreCrypto
-import com.ironkey.core.backup.ironkeyBackupCodec
+import com.ironkey.core.backup.IronKeyBackupCodec
 import com.ironkey.core.migration.GoogleAuthMigrationParser
 import com.ironkey.core.model.OtpAccount
 import com.ironkey.core.model.OtpAlgorithm

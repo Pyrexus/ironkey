@@ -45,7 +45,7 @@ import com.ironkey.app.ui.screens.OnboardingScreen
 import com.ironkey.app.ui.screens.QrScannerScreen
 import com.ironkey.app.ui.screens.SettingsScreen
 import com.ironkey.app.ui.screens.decodeQrFromBitmap
-import com.ironkey.app.ui.theme.ironkeyTheme
+import com.ironkey.app.ui.theme.IronKeyTheme
 import com.ironkey.core.model.OtpAccount
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
