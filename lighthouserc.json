@@ -2,7 +2,7 @@
   "ci": {
     "collect": {
       "staticDistDir": "./site",
-      "numberOfRuns": 1
+      "numberOfRuns": 3
     },
     "assert": {
       "assertions": {
