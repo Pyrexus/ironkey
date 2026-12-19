@@ -70,6 +70,7 @@
     <string name="settings_import_backup_sub">Restore accounts from a .ironkey backup</string>
     <string name="settings_offline_badge_title">100% Offline Guarantee</string>
     <string name="settings_offline_badge_body">IronKey declares zero INTERNET permission. Your secrets never leave this device.</string>
+    <string name="settings_about_quanta">Built by Quanta Lab · Open-source GPL-3.0</string>
     <string name="unlock_title">IronKey is locked</string>
     <string name="unlock_button">Unlock with Biometrics</string>
     <string name="onboarding_title_1">Offline by design</string>

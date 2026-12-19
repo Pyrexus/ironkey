@@ -261,6 +261,15 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            item(key = "quanta_lab", contentType = "footer") {
+                Text(
+                    text = stringResource(R.string.settings_about_quanta),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                )
+            }
         }
     }
 }
