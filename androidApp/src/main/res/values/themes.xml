@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Sigil" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.ironkey" parent="android:Theme.Material.Light.NoActionBar" />
 
-    <style name="Theme.Sigil.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_sigil_splash</item>
+    <style name="Theme.ironkey.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_ironkey_splash</item>
         <item name="windowSplashScreenAnimationDuration">350</item>
-        <item name="postSplashScreenTheme">@style/Theme.Sigil</item>
+        <item name="postSplashScreenTheme">@style/Theme.ironkey</item>
     </style>
 </resources>

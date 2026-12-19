@@ -22,7 +22,7 @@ kotlin {
 }
 
 android {
-    namespace = "com.sigil.core"
+    namespace = "com.ironkey.core"
     compileSdk = 36
 
     defaultConfig {

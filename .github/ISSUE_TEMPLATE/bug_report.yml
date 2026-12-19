@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug in Sigil (Android, Desktop, or Browser Extension)
+description: Report a bug in IronKey (Android, Desktop, or Browser Extension)
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -33,7 +33,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Open Sigil
+        1. Open IronKey
         2. Tap '+'
         3. ...
     validations:

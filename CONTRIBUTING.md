@@ -1,6 +1,6 @@
-# Contributing to Sigil
+# Contributing to IronKey
 
-Thank you for contributing to **Sigil**!
+Thank you for contributing to **IronKey**!
 
 ## Ground Rules
 

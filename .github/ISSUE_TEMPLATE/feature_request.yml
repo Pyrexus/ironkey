@@ -13,6 +13,6 @@ body:
     id: solution
     attributes:
       label: Proposed solution
-      description: Describe how it fits Sigil's offline-first, <5 MB, Material 3 Expressive design.
+      description: Describe how it fits IronKey's offline-first, <5 MB, Material 3 Expressive design.
     validations:
       required: true

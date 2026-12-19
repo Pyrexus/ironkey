@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.sigil.app"
+    namespace = "com.ironkey.app"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.sigil.app"
+        applicationId = "com.ironkey.app"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -21,12 +21,12 @@ android {
 
     signingConfigs {
         create("release") {
-            val keystorePath = System.getenv("SIGIL_KEYSTORE_PATH")
+            val keystorePath = System.getenv("ironkey_KEYSTORE_PATH")
             if (!keystorePath.isNullOrBlank()) {
                 storeFile = file(keystorePath)
-                storePassword = System.getenv("SIGIL_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("SIGIL_KEY_ALIAS")
-                keyPassword = System.getenv("SIGIL_KEY_PASSWORD")
+                storePassword = System.getenv("ironkey_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ironkey_KEY_ALIAS")
+                keyPassword = System.getenv("ironkey_KEY_PASSWORD")
             } else {
                 // Fallback to debug keystore for pre-release CI builds so APKs are installable for testing
                 initWith(getByName("debug"))

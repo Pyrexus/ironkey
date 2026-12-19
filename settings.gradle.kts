@@ -20,6 +20,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "sigil"
+rootProject.name = "IronKey"
 include(":core")
 include(":androidApp")

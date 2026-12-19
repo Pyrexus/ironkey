@@ -1,11 +1,11 @@
 <div align="center">
 
-# Sigil
+# IronKey
 
 **A 100% offline, open-source TOTP & HOTP authenticator built with Kotlin, Jetpack Compose & Material 3 Expressive.**
 
-[![CI](https://github.com/Pyrexus/sigil/actions/workflows/ci.yml/badge.svg)](https://github.com/Pyrexus/sigil/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/Pyrexus/sigil/actions/workflows/codeql.yml/badge.svg)](https://github.com/Pyrexus/sigil/actions/workflows/codeql.yml)
+[![CI](https://github.com/Pyrexus/ironkey/actions/workflows/ci.yml/badge.svg)](https://github.com/Pyrexus/ironkey/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Pyrexus/ironkey/actions/workflows/codeql.yml/badge.svg)](https://github.com/Pyrexus/ironkey/actions/workflows/codeql.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![No Internet Permission](https://img.shields.io/badge/INTERNET%20permission-NONE-brightgreen.svg)](#security--privacy-model)
 [![APK Size](https://img.shields.io/badge/Release%20APK-%3C%205%20MB-blueviolet.svg)](#architecture)
@@ -14,9 +14,9 @@
 
 ---
 
-## Why Sigil?
+## Why IronKey?
 
-- **Zero Network Access**: Sigil does **not** declare `android.permission.INTERNET`. Enforced automatically on every GitHub Actions build.
+- **Zero Network Access**: IronKey does **not** declare `android.permission.INTERNET`. Enforced automatically on every GitHub Actions build.
 - **Material 3 Expressive**: Built with `MaterialExpressiveTheme`, `MotionScheme.expressive()`, dynamic color (Material You), Roboto Flex typography, morphing `LoadingIndicator`, wavy countdown indicators, floating toolbar, and spring physics.
 - **Built for Scale**: Indexed Room/SQLite storage with stable-key `LazyColumn` and debounced search — stays smooth even with **100,000+ accounts**.
 - **Tiny Footprint**: R8 full mode, resource shrinking, CameraX + ZXing-core (no heavy bundled ML Kit) — release APK strictly **under 5 MB**.
@@ -52,7 +52,7 @@
 ## Architecture
 
 ```text
-sigil/
+IronKey/
 ├── core/          # Kotlin Multiplatform pure logic (RFC 6238, RFC 4226, Base32,
 │                  # otpauth://, otpauth-migration:// protobuf, encrypted backup)
 ├── androidApp/    # Phase 1: Android Jetpack Compose + Material 3 Expressive
@@ -83,4 +83,4 @@ All builds, lint checks, RFC test vectors, permission gates, and APK size checks
 
 ## License
 
-Sigil is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License v3.0** as published by the Free Software Foundation. See [LICENSE](LICENSE).
+IronKey is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License v3.0** as published by the Free Software Foundation. See [LICENSE](LICENSE).
