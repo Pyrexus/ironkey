@@ -3,9 +3,9 @@ package com.ironkey.app.security
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.security.keystore.StrongBoxUnavailableException
 import android.util.Base64
 import java.security.KeyStore
+import java.security.ProviderException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -69,8 +69,8 @@ class KeystoreCrypto {
         return try {
             generator.init(builder.build())
             generator.generateKey()
-        } catch (_: StrongBoxUnavailableException) {
-            generateKey(useStrongBox = false)
+        } catch (e: ProviderException) {
+            if (useStrongBox) generateKey(useStrongBox = false) else throw e
         }
     }
 
