@@ -11,7 +11,7 @@
         android:required="false" />
 
     <application
-        android:name=".ironkeyApplication"
+        android:name=".IronKeyApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
@@ -20,7 +20,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.ironkey.Splash"
+        android:theme="@style/Theme.IronKey.Splash"
         tools:targetApi="36">
 
         <activity

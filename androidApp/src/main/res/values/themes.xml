@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.ironkey" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.IronKey" parent="android:Theme.Material.Light.NoActionBar" />
 
-    <style name="Theme.ironkey.Splash" parent="Theme.SplashScreen">
+    <style name="Theme.IronKey.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_ironkey_splash</item>
         <item name="windowSplashScreenAnimationDuration">350</item>
-        <item name="postSplashScreenTheme">@style/Theme.ironkey</item>
+        <item name="postSplashScreenTheme">@style/Theme.IronKey</item>
     </style>
 </resources>
