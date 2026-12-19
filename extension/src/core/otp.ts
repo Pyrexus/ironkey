@@ -74,7 +74,7 @@ export async function generateHotp(
 
   const key = await globalThis.crypto.subtle.importKey(
     'raw',
-    secret,
+    secret as BufferSource,
     { name: 'HMAC', hash: webCryptoHashName(algorithm) },
     false,
     ['sign'],

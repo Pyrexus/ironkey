@@ -45,7 +45,7 @@ async function deriveKey(password: string, salt: Uint8Array): Promise<CryptoKey>
   return globalThis.crypto.subtle.deriveKey(
     {
       name: 'PBKDF2',
-      salt,
+      salt: salt as BufferSource,
       iterations: PBKDF2_ITERATIONS,
       hash: 'SHA-256',
     },
@@ -71,7 +71,11 @@ export async function saveVault(accounts: OtpAccount[], password: string): Promi
   const key = await deriveKey(password, salt);
   const plaintext = new TextEncoder().encode(JSON.stringify(accounts));
   const ciphertext = new Uint8Array(
-    await globalThis.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext),
+    await globalThis.crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv: iv as BufferSource },
+      key,
+      plaintext as BufferSource,
+    ),
   );
   const blob: EncryptedVaultBlob = {
     v: 1,
@@ -91,7 +95,11 @@ export async function loadVault(password: string): Promise<OtpAccount[]> {
   const iv = fromBase64(blob.iv);
   const data = fromBase64(blob.data);
   const key = await deriveKey(password, salt);
-  const plaintext = await globalThis.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+  const plaintext = await globalThis.crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: iv as BufferSource },
+    key,
+    data as BufferSource,
+  );
   return JSON.parse(new TextDecoder().decode(plaintext)) as OtpAccount[];
 }
 
