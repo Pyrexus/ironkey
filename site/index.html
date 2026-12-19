@@ -8,8 +8,17 @@
       name="description"
       content="Iron Key is an open-source, 100% offline TOTP and HOTP authenticator by Quanta Lab. Zero INTERNET permission, AES-256-GCM Keystore encryption, and a release APK under 5 MB."
     />
-    <meta name="theme-color" content="#fafafc" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var s = localStorage.getItem("ironkey-color-scheme");
+        if (s === "light" || s === "dark") {
+          document.querySelector('meta[name="color-scheme"]').content = s;
+        }
+      } catch (e) {}
+    </script>
+    <meta name="theme-color" content="#f8f9fc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="site.webmanifest" />
     <link rel="canonical" href="https://pyrexus.github.io/ironkey/" />
@@ -55,7 +64,7 @@
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
 
-    <header class="header">
+    <header class="site-header">
       <nav class="nav container" aria-label="Primary">
         <a class="brand" href="#top">
           <svg class="brand-svg" width="28" height="28" viewBox="0 0 128 128" fill="none" aria-hidden="true">
@@ -67,12 +76,14 @@
           <span>Iron Key</span>
         </a>
         <div class="nav-links">
-          <a href="#product">Product</a>
-          <a href="#verify">Verification</a>
-          <a href="#downloads">Downloads</a>
-          <a href="#faq">FAQ</a>
-          <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme">
-            Theme
+          <a class="nav-hide-sm" href="#screens">Screens</a>
+          <a class="nav-hide-sm" href="#features">Features</a>
+          <a class="nav-hide-sm" href="#verify">Verify</a>
+          <a href="#downloads">Download</a>
+          <button id="theme-toggle" class="theme-btn" type="button" aria-label="Switch color theme">
+            <span class="theme-icon-light" aria-hidden="true">☀</span>
+            <span class="theme-icon-dark" aria-hidden="true">☾</span>
+            <span class="theme-label">Theme</span>
           </button>
         </div>
       </nav>
@@ -80,98 +91,191 @@
 
     <main id="main">
       <section id="top" class="hero container">
-        <div class="hero-copy">
-          <div class="eyebrow">
-            <svg class="hero-mark" width="20" height="20" viewBox="0 0 128 128" fill="none" aria-hidden="true">
-              <rect x="8" y="8" width="112" height="112" rx="28" fill="#0F172A" />
-              <path class="mark-shield" d="M64 26L38 37.5V60.5C38 78.6 49.1 95.3 64 102C78.9 95.3 90 78.6 90 60.5V37.5L64 26Z" fill="#1A56DB" />
-              <circle cx="64" cy="54" r="9.5" fill="#FFFFFF" />
-              <path d="M59.5 60.5H68.5L70.5 82H57.5L59.5 60.5Z" fill="#FFFFFF" />
-            </svg>
-            <span>Quanta Lab · GPL-3.0 · Offline-Only</span>
-          </div>
-          <h1>Two-factor authentication with zero network surface.</h1>
-          <p class="lead">
-            Iron Key stores and generates RFC 6238 TOTP and RFC 4226 HOTP codes locally. No
-            accounts, no cloud sync, no telemetry, and no <code>INTERNET</code> permission in the
-            Android manifest.
-          </p>
-          <div class="cta-row">
-            <a
-              class="btn btn-primary"
-              href="https://github.com/Pyrexus/ironkey/releases/latest"
-              rel="noopener noreferrer"
-            >
-              Download APK (v0.1.0-alpha01)
-            </a>
-            <a
-              class="btn btn-secondary"
-              href="https://github.com/Pyrexus/ironkey"
-              rel="noopener noreferrer"
-            >
-              Inspect Source
-            </a>
-          </div>
-          <dl class="metrics">
-            <div>
-              <dt>Network Permission</dt>
-              <dd>None (CI-enforced)</dd>
-            </div>
-            <div>
-              <dt>Release APK</dt>
-              <dd>&lt; 5 MB (R8)</dd>
-            </div>
-            <div>
-              <dt>Encryption</dt>
-              <dd>AES-256-GCM Keystore</dd>
-            </div>
-          </dl>
+        <div class="eyebrow">
+          <svg class="hero-mark" width="18" height="18" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+            <rect x="8" y="8" width="112" height="112" rx="28" fill="#0F172A" />
+            <path d="M64 26L38 37.5V60.5C38 78.6 49.1 95.3 64 102C78.9 95.3 90 78.6 90 60.5V37.5L64 26Z" fill="#1A56DB" />
+            <circle cx="64" cy="54" r="9.5" fill="#FFFFFF" />
+            <path d="M59.5 60.5H68.5L70.5 82H57.5L59.5 60.5Z" fill="#FFFFFF" />
+          </svg>
+          <span>Quanta Lab · GPL-3.0 · Offline-Only</span>
         </div>
 
-        <div class="hero-device">
-          <div class="phone-frame">
-            <img
-              src="screenshots/03-accounts-list.webp"
-              alt="Iron Key Android app showing demo TOTP accounts with wavy countdown bar"
-              width="360"
-              height="800"
-              loading="eager"
-            />
-          </div>
+        <h1>Two-factor authentication with zero network surface.</h1>
+        <p class="lead">
+          Iron Key generates RFC 6238 TOTP and RFC 4226 HOTP codes locally in hardware-backed Android
+          Keystore. No accounts, no cloud sync, no telemetry, and no <code>INTERNET</code> permission.
+        </p>
+
+        <div class="cta-row">
+          <a
+            class="btn btn-primary"
+            href="https://github.com/Pyrexus/ironkey/releases/download/v0.1.0-alpha01/androidApp-universal-release.apk"
+            rel="noopener noreferrer"
+          >
+            Download APK (2.6 MB)
+          </a>
+          <a
+            class="btn btn-secondary"
+            href="https://github.com/Pyrexus/ironkey"
+            rel="noopener noreferrer"
+          >
+            Inspect Source
+          </a>
         </div>
+
+        <dl class="hero-stats">
+          <div>
+            <dt>Network Permission</dt>
+            <dd>None (CI-enforced)</dd>
+          </div>
+          <div>
+            <dt>Release APK</dt>
+            <dd>2.62 MB (R8)</dd>
+          </div>
+          <div>
+            <dt>Vault Encryption</dt>
+            <dd>AES-256-GCM</dd>
+          </div>
+          <div>
+            <dt>Scale</dt>
+            <dd>100,000+ entries</dd>
+          </div>
+        </dl>
       </section>
 
-      <section id="product" class="section container">
-        <div class="section-head">
-          <h2>Built in Material 3 Expressive</h2>
-          <p>
-            Indexed SQLite storage with stable-key lazy rendering keeps scrolling at 60+ fps past
-            100,000 entries. Designed with dynamic color, spring motion, and 48dp touch targets.
-          </p>
+      <section id="screens" class="showcase-section" aria-roledescription="carousel" aria-label="Iron Key Android app screenshots">
+        <div class="container showcase-head">
+          <div>
+            <h2>Designed in Material 3 Expressive</h2>
+            <p>Real Android emulator captures using demo data. Scroll horizontally to explore every screen.</p>
+          </div>
+          <div class="carousel-controls">
+            <button type="button" class="carousel-btn" data-direction="previous" aria-label="Previous screenshot">
+              ←
+            </button>
+            <button type="button" class="carousel-btn" data-direction="next" aria-label="Next screenshot">
+              →
+            </button>
+          </div>
         </div>
 
-        <div class="showcase">
-          <div class="shot-tabs" role="tablist" aria-label="App screens">
-            <button class="shot-tab active" role="tab" aria-selected="true" data-src="screenshots/03-accounts-list.webp" data-caption="Live TOTP codes with grouped digits, wavy countdown, pinned favorites, and tap-to-copy.">Accounts</button>
-            <button class="shot-tab" role="tab" aria-selected="false" data-src="screenshots/05-add-menu.webp" data-caption="Import via CameraX + ZXing QR scan, gallery image, otpauth:// URI, Google Authenticator migration, or manual key.">Add Account</button>
-            <button class="shot-tab" role="tab" aria-selected="false" data-src="screenshots/04-settings.webp" data-caption="System/Light/Dark/AMOLED themes, dynamic color, biometric lock, clipboard auto-clear, and encrypted .ironkey export.">Settings</button>
-            <button class="shot-tab" role="tab" aria-selected="false" data-src="screenshots/01-onboarding.webp" data-caption="Short two-step onboarding explaining the offline-only, hardware-backed security model.">Onboarding</button>
-            <button class="shot-tab" role="tab" aria-selected="false" data-src="screenshots/02-empty-state.webp" data-caption="Clean empty state ready for QR import or manual setup.">Empty State</button>
-          </div>
-          <div class="showcase-stage">
-            <div class="phone-frame phone-frame-sm">
+        <div class="carousel-track" tabindex="0" role="group" aria-label="App screenshot gallery">
+          <article class="shot-card" role="group" aria-roledescription="slide" aria-label="1 of 5" data-marker-name="Accounts list">
+            <div class="phone-frame">
               <img
-                id="showcase-img"
                 src="screenshots/03-accounts-list.webp"
-                alt="Iron Key Android screen preview"
+                alt="Iron Key accounts list showing live TOTP codes and wavy countdown"
+                width="360"
+                height="800"
+                loading="eager"
+              />
+            </div>
+            <div class="shot-meta">
+              <h3>Accounts List</h3>
+              <p>Grouped digits, wavy countdown, pinned favorites, and tap-to-copy.</p>
+            </div>
+          </article>
+
+          <article class="shot-card" role="group" aria-roledescription="slide" aria-label="2 of 5" data-marker-name="Add account menu">
+            <div class="phone-frame">
+              <img
+                src="screenshots/05-add-menu.webp"
+                alt="Iron Key FAB menu for scanning QR codes, gallery import, or manual entry"
+                width="360"
+                height="800"
+                loading="eager"
+              />
+            </div>
+            <div class="shot-meta">
+              <h3>Add Account</h3>
+              <p>CameraX + ZXing QR scan, gallery image, URI, or Google Auth import.</p>
+            </div>
+          </article>
+
+          <article class="shot-card" role="group" aria-roledescription="slide" aria-label="3 of 5" data-marker-name="Settings">
+            <div class="phone-frame">
+              <img
+                src="screenshots/04-settings.webp"
+                alt="Iron Key settings for theme, biometric lock, and encrypted backups"
+                width="360"
+                height="800"
+                loading="eager"
+              />
+            </div>
+            <div class="shot-meta">
+              <h3>Settings &amp; Lock</h3>
+              <p>Dynamic color, AMOLED dark mode, biometric lock, and <code>.ironkey</code> export.</p>
+            </div>
+          </article>
+
+          <article class="shot-card" role="group" aria-roledescription="slide" aria-label="4 of 5" data-marker-name="Onboarding">
+            <div class="phone-frame">
+              <img
+                src="screenshots/01-onboarding.webp"
+                alt="Iron Key onboarding explaining offline-only hardware-backed security"
                 width="360"
                 height="800"
                 loading="lazy"
               />
             </div>
-            <p id="showcase-caption" class="showcase-caption">
-              Live TOTP codes with grouped digits, wavy countdown, pinned favorites, and tap-to-copy.
-            </p>
+            <div class="shot-meta">
+              <h3>Onboarding</h3>
+              <p>Concise introduction to offline-only, hardware-backed protection.</p>
+            </div>
+          </article>
+
+          <article class="shot-card" role="group" aria-roledescription="slide" aria-label="5 of 5" data-marker-name="Empty state">
+            <div class="phone-frame">
+              <img
+                src="screenshots/02-empty-state.webp"
+                alt="Iron Key empty state ready for first account import"
+                width="360"
+                height="800"
+                loading="lazy"
+              />
+            </div>
+            <div class="shot-meta">
+              <h3>Empty State</h3>
+              <p>Clean starting view ready for QR import or manual key entry.</p>
+            </div>
+          </article>
+        </div>
+
+        <p class="visually-hidden" role="status" aria-live="polite"></p>
+        <nav class="carousel-markers" aria-label="Choose a screenshot"></nav>
+      </section>
+
+      <section id="features" class="section container">
+        <div class="section-head">
+          <h2>Built for speed, privacy, and scale</h2>
+          <p>Every layer is engineered to stay fast offline without sacrificing cryptographic rigor.</p>
+        </div>
+
+        <div class="feature-grid">
+          <div class="feature-card">
+            <h3>100,000+ Accounts at 60 fps</h3>
+            <p>Indexed Room SQLite queries, debounced search, and stable-key lazy lists keep scrolling fluid at any vault size.</p>
+          </div>
+          <div class="feature-card">
+            <h3>Hardware-Backed Keystore</h3>
+            <p>Secrets are encrypted with AES-256-GCM in Android Keystore (StrongBox when available), with <code>FLAG_SECURE</code> and <code>allowBackup="false"</code>.</p>
+          </div>
+          <div class="feature-card">
+            <h3>Encrypted Backups</h3>
+            <p>Export and restore portable <code>.ironkey</code> files encrypted with PBKDF2-HMAC-SHA256 (210,000 iterations) and AES-256-GCM.</p>
+          </div>
+          <div class="feature-card">
+            <h3>Google Auth Migration</h3>
+            <p>Scan <code>otpauth-migration://</code> QR codes to move existing accounts in seconds without leaving the device.</p>
+          </div>
+          <div class="feature-card">
+            <h3>Material 3 Expressive</h3>
+            <p>Spring motion, wavy countdown indicators, dynamic Material You palettes, and 48dp accessible touch targets.</p>
+          </div>
+          <div class="feature-card">
+            <h3>Browser Extension (MV3)</h3>
+            <p>Companion Chrome, Edge, and Firefox popup with WebCrypto PBKDF2 + AES-256-GCM local storage.</p>
           </div>
         </div>
       </section>
@@ -179,10 +283,7 @@
       <section id="verify" class="section container">
         <div class="section-head">
           <h2>Don’t trust us. Verify us.</h2>
-          <p>
-            Every build is compiled publicly on GitHub Actions with automated binary and manifest
-            gates.
-          </p>
+          <p>Every build is compiled publicly on GitHub Actions with automated binary and manifest gates.</p>
         </div>
 
         <div class="ledger">
@@ -197,8 +298,8 @@
           <div class="ledger-row">
             <div class="ledger-key">Hardware-Backed Vault</div>
             <div class="ledger-val">
-              Secrets are encrypted with AES-256-GCM in Android Keystore (StrongBox when available),
-              protected by <code>FLAG_SECURE</code> and <code>allowBackup="false"</code>.
+              AES-256-GCM in Android Keystore, <code>FLAG_SECURE</code> screen protection,
+              biometric/device-credential lock, and clipboard auto-clear.
             </div>
             <a href="https://github.com/Pyrexus/ironkey/blob/main/SECURITY.md" rel="noopener noreferrer">SECURITY.md →</a>
           </div>
@@ -214,7 +315,7 @@
             <div class="ledger-key">Strict &lt; 5 MB APK Budget</div>
             <div class="ledger-val">
               R8 full mode, resource shrinking, and CameraX + ZXing-core keep the universal release
-              APK under 5 MB.
+              APK at 2.62 MB.
             </div>
             <a href="https://github.com/Pyrexus/ironkey/actions/workflows/ci.yml" rel="noopener noreferrer">Builds →</a>
           </div>
@@ -224,48 +325,60 @@
       <section id="downloads" class="section container">
         <div class="section-head">
           <h2>Downloads</h2>
-          <p>Verify SHA-256 checksums from the release page before installing.</p>
+          <p>Verify <code>SHA256SUMS.txt</code> from the release page before installing.</p>
         </div>
 
-        <div class="download-list">
-          <div class="download-item">
-            <div>
-              <h3>Android (APK)</h3>
-              <p>Android 8.0+ (API 26+). Universal and ABI-split release APKs, signed &amp; verified.</p>
+        <div class="download-grid">
+          <div class="download-card">
+            <div class="download-badge">Android 8.0+</div>
+            <h3>Android APK (v0.1.0-alpha01)</h3>
+            <p>Universal &amp; ABI-split release APKs, signed &amp; verified in CI. 2.62 MB universal.</p>
+            <div class="download-actions">
+              <a
+                class="btn btn-primary"
+                href="https://github.com/Pyrexus/ironkey/releases/download/v0.1.0-alpha01/androidApp-universal-release.apk"
+                rel="noopener noreferrer"
+              >
+                Download APK
+              </a>
+              <a
+                class="btn btn-secondary"
+                href="https://github.com/Pyrexus/ironkey/releases/tag/v0.1.0-alpha01"
+                rel="noopener noreferrer"
+              >
+                SHA-256 &amp; Splits
+              </a>
             </div>
-            <a
-              class="btn btn-primary"
-              href="https://github.com/Pyrexus/ironkey/releases/latest"
-              rel="noopener noreferrer"
-            >
-              Download from Releases
-            </a>
           </div>
-          <div class="download-item">
-            <div>
-              <h3>Browser Extension (MV3)</h3>
-              <p>Chrome, Edge, and Firefox. WebCrypto PBKDF2 + AES-256-GCM local vault.</p>
+
+          <div class="download-card">
+            <div class="download-badge">Chrome · Edge · Firefox</div>
+            <h3>Browser Extension (MV3)</h3>
+            <p>Material 3 Expressive popup &amp; options vault powered by WebCrypto AES-256-GCM.</p>
+            <div class="download-actions">
+              <a
+                class="btn btn-secondary"
+                href="https://github.com/Pyrexus/ironkey/releases/download/v0.1.0-alpha01/ironkey-extension-mv3.zip"
+                rel="noopener noreferrer"
+              >
+                Download ZIP (53 KB)
+              </a>
             </div>
-            <a
-              class="btn btn-secondary"
-              href="https://github.com/Pyrexus/ironkey/actions/workflows/extension.yml"
-              rel="noopener noreferrer"
-            >
-              Extension Artifact
-            </a>
           </div>
-          <div class="download-item">
-            <div>
-              <h3>Desktop (Windows, Linux, macOS)</h3>
-              <p>Compose Multiplatform sharing <code>:core</code>. Coming in Phase 2.</p>
+
+          <div class="download-card">
+            <div class="download-badge">Phase 2</div>
+            <h3>Desktop (Win · Linux · macOS)</h3>
+            <p>Compose Multiplatform sharing <code>:core</code> with OS keychain and Argon2id vault.</p>
+            <div class="download-actions">
+              <a
+                class="btn btn-secondary"
+                href="https://github.com/Pyrexus/ironkey/releases"
+                rel="noopener noreferrer"
+              >
+                Coming Soon
+              </a>
             </div>
-            <a
-              class="btn btn-secondary"
-              href="https://github.com/Pyrexus/ironkey/releases"
-              rel="noopener noreferrer"
-            >
-              View Releases
-            </a>
           </div>
         </div>
       </section>
@@ -313,6 +426,6 @@
       </div>
     </footer>
 
-    <script src="app.js" defer></script>
+    <script type="module" src="app.js"></script>
   </body>
 </html>
