@@ -23,7 +23,7 @@ class GoogleAuthMigrationParserTest {
         val acc = accounts.first()
         assertEquals("Example", acc.issuer)
         assertEquals("alice@example.com", acc.label)
-        assertEquals("JBSWY3DPEBQQ", acc.secretBase32)
+        assertEquals("JBSWY3DPEE", acc.secretBase32)
         assertEquals(OtpAlgorithm.SHA1, acc.algorithm)
         assertEquals(6, acc.digits)
         assertEquals(OtpType.TOTP, acc.type)
