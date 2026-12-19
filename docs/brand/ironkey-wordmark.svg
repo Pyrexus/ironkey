@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 96" fill="none">
+  <rect x="8" y="8" width="80" height="80" rx="20" fill="#0F172A"/>
+  <path d="M48 21L29.5 29.2V45.6C29.5 58.5 37.4 70.4 48 75.2C58.6 70.4 66.5 58.5 66.5 45.6V29.2L48 21Z" fill="#1A56DB"/>
+  <circle cx="48" cy="41" r="6.8" fill="#FFFFFF"/>
+  <path d="M44.8 45.6H51.2L52.6 61H43.4L44.8 45.6Z" fill="#FFFFFF"/>
+  <text x="108" y="61" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="40" font-weight="700" letter-spacing="-0.8" fill="#0F172A">Iron Key</text>
+  <text x="272" y="61" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="500" fill="#64748B">by Quanta Lab</text>
+</svg>

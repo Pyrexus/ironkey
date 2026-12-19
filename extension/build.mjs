@@ -16,38 +16,57 @@ await esbuild.build({
   sourcemap: false,
 });
 
-// Generate crisp solid-shield PNG icons at 16x16, 48x48, 128x128 using pure Node zlib
+// Generate crisp Iron Key mark PNG icons at 16x16, 32x32, 48x48, 128x128 using pure Node zlib
 function createPng(size) {
   const width = size;
   const height = size;
   const raw = Buffer.alloc((width * 4 + 1) * height);
   const cx = width / 2;
-  const cy = height / 2;
-  const r = width * 0.44;
+  const pad = width * 0.0625;
+  const corner = width * 0.22;
 
   for (let y = 0; y < height; y++) {
     const rowStart = y * (width * 4 + 1);
-    raw[rowStart] = 0; // filter type 0
+    raw[rowStart] = 0;
     for (let x = 0; x < width; x++) {
       const px = rowStart + 1 + x * 4;
-      const dx = x + 0.5 - cx;
-      const dy = y + 0.5 - cy;
-      const dist = Math.hypot(dx, dy);
-      if (dist <= r) {
-        // IronKey primary #1A56DB
+      const nx = x + 0.5;
+      const ny = y + 0.5;
+      // Rounded square bounds
+      const dx = Math.max(pad + corner - nx, nx - (width - pad - corner), 0);
+      const dy = Math.max(pad + corner - ny, ny - (height - pad - corner), 0);
+      const inSquare = Math.hypot(dx, dy) <= corner;
+      if (!inSquare) {
+        raw[px + 3] = 0x00;
+        continue;
+      }
+
+      // Obsidian #0F172A background
+      raw[px] = 0x0f;
+      raw[px + 1] = 0x17;
+      raw[px + 2] = 0x2a;
+      raw[px + 3] = 0xff;
+
+      // Shield silhouette inside (#1A56DB)
+      const sx = Math.abs(nx - cx) / width;
+      const sy = ny / height;
+      const inShield =
+        sy >= 0.2 &&
+        sy <= 0.8 &&
+        sx <= (sy < 0.48 ? 0.21 : 0.21 * (1 - (sy - 0.48) / 0.34));
+      if (inShield) {
         raw[px] = 0x1a;
         raw[px + 1] = 0x56;
         raw[px + 2] = 0xdb;
-        raw[px + 3] = 0xff;
-      } else {
-        raw[px + 3] = 0x00;
       }
-      // Inner white keyhole circle
-      if (dist <= r * 0.32) {
+
+      // Keyhole cutout (#FFFFFF)
+      const inCircle = Math.hypot(nx - cx, ny - height * 0.42) <= width * 0.075;
+      const inSlot = sy >= 0.47 && sy <= 0.64 && sx <= 0.042;
+      if (inCircle || inSlot) {
         raw[px] = 0xff;
         raw[px + 1] = 0xff;
         raw[px + 2] = 0xff;
-        raw[px + 3] = 0xff;
       }
     }
   }
@@ -90,6 +109,6 @@ function createPng(size) {
   ]);
 }
 
-for (const size of [16, 48, 128]) {
+for (const size of [16, 32, 48, 128]) {
   writeFileSync(`dist/icons/icon-${size}.png`, createPng(size));
 }

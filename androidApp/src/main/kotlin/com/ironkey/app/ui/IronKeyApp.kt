@@ -4,12 +4,17 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -151,7 +156,38 @@ fun IronKeyApp(
         themeMode = state.settings.themeMode,
         dynamicColor = state.settings.dynamicColor,
     ) {
-        when {
+        val reduceMotion = remember {
+            runCatching {
+                Settings.Global.getFloat(
+                    context.contentResolver,
+                    Settings.Global.ANIMATOR_DURATION_SCALE,
+                    1f,
+                ) == 0f
+            }.getOrDefault(false)
+        }
+        val reveal = remember { Animatable(if (reduceMotion) 1f else 0.94f) }
+        LaunchedEffect(reduceMotion) {
+            if (!reduceMotion) {
+                reveal.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val s = reveal.value
+                    scaleX = s
+                    scaleY = s
+                    alpha = ((s - 0.94f) / 0.06f).coerceIn(0f, 1f)
+                },
+        ) {
+            when {
             state.isLocked -> {
                 LockScreen(onUnlockClick = onRequestBiometricUnlock)
             }
@@ -345,6 +381,7 @@ fun IronKeyApp(
                     }
                 },
             )
+        }
         }
     }
 }
