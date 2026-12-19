@@ -7,7 +7,7 @@ import org.junit.Test
 class AccountCardFormatTest {
 
     @Test
-    fun `formats 6-digit OTP code with space`() {
+    fun formatsSixDigitOtpCodeWithSpace() {
         assertEquals("482 910", OtpGenerator.formatCode("482910"))
     }
 }

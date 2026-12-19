@@ -4,10 +4,16 @@ complexity:
   LongMethod:
     active: true
     threshold: 80
+    ignoreAnnotated: ['Composable']
   LongParameterList:
     active: true
     functionThreshold: 10
     constructorThreshold: 10
+    ignoreAnnotated: ['Composable']
+  CyclomaticComplexMethod:
+    active: true
+    threshold: 15
+    ignoreAnnotated: ['Composable']
 
 style:
   MagicNumber:
