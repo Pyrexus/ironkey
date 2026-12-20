@@ -28,6 +28,7 @@ data class AppSettings(
     val dynamicColor: Boolean = true,
     val themeSeed: String = "dynamic",
     val biometricLockEnabled: Boolean = false,
+    val blockScreenshots: Boolean = true,
     val hideCodesUntilTapped: Boolean = false,
     val showNextCode: Boolean = false,
     val clipboardTimeoutSeconds: Int = 30,
@@ -45,6 +46,7 @@ class SettingsRepository(private val context: Context) {
                 dynamicColor = prefs[KEY_DYNAMIC_COLOR] ?: true,
                 themeSeed = prefs[KEY_THEME_SEED] ?: "dynamic",
                 biometricLockEnabled = prefs[KEY_BIOMETRIC_LOCK] ?: false,
+                blockScreenshots = prefs[KEY_BLOCK_SCREENSHOTS] ?: true,
                 hideCodesUntilTapped = prefs[KEY_HIDE_CODES] ?: false,
                 showNextCode = prefs[KEY_NEXT_CODE] ?: false,
                 clipboardTimeoutSeconds = prefs[KEY_CLIPBOARD_TIMEOUT] ?: 30,
@@ -74,6 +76,10 @@ class SettingsRepository(private val context: Context) {
         context.dataStore.edit { it[KEY_BIOMETRIC_LOCK] = enabled }
     }
 
+    suspend fun setBlockScreenshots(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_BLOCK_SCREENSHOTS] = enabled }
+    }
+
     suspend fun setHideCodes(enabled: Boolean) {
         context.dataStore.edit { it[KEY_HIDE_CODES] = enabled }
     }
@@ -99,6 +105,7 @@ class SettingsRepository(private val context: Context) {
         val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val KEY_THEME_SEED = stringPreferencesKey("theme_seed")
         val KEY_BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock")
+        val KEY_BLOCK_SCREENSHOTS = booleanPreferencesKey("block_screenshots")
         val KEY_HIDE_CODES = booleanPreferencesKey("hide_codes")
         val KEY_NEXT_CODE = booleanPreferencesKey("show_next_code")
         val KEY_CLIPBOARD_TIMEOUT = intPreferencesKey("clipboard_timeout")

@@ -1,6 +1,7 @@
 package com.ironkey.app
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
@@ -10,8 +11,14 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.ironkey.app.ui.IronKeyApp
 import com.ironkey.app.ui.MainViewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class MainActivity : FragmentActivity() {
@@ -19,15 +26,28 @@ class MainActivity : FragmentActivity() {
     private val viewModel: MainViewModel by viewModel()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splashScreen = installSplashScreen()
+        splashScreen.setOnExitAnimationListener { splashScreenView ->
+            // Hand off directly to the Compose splash-to-header logo transition
+            splashScreenView.remove()
+        }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        // Prevent screenshots & screen recording on code screens
-        window.setFlags(
-            WindowManager.LayoutParams.FLAG_SECURE,
-            WindowManager.LayoutParams.FLAG_SECURE,
-        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+
+        // Default to FLAG_SECURE until persisted preference emits
+        applySecureFlag(true)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.uiState
+                    .map { it.settings.blockScreenshots }
+                    .distinctUntilChanged()
+                    .collect { enabled -> applySecureFlag(enabled) }
+            }
+        }
 
         handleIncomingIntent(intent)
 
@@ -36,6 +56,17 @@ class MainActivity : FragmentActivity() {
                 onRequestBiometricUnlock = { promptBiometricUnlock() },
                 viewModel = viewModel,
             )
+        }
+    }
+
+    private fun applySecureFlag(enabled: Boolean) {
+        if (enabled) {
+            window.setFlags(
+                WindowManager.LayoutParams.FLAG_SECURE,
+                WindowManager.LayoutParams.FLAG_SECURE,
+            )
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
 
@@ -49,7 +80,7 @@ class MainActivity : FragmentActivity() {
         if (dataString.startsWith("otpauth://", ignoreCase = true) ||
             dataString.startsWith("otpauth-migration://", ignoreCase = true)
         ) {
-            viewModel.onImportUri(dataString)
+            viewModel.onIncomingDeepLinkUri(dataString)
         }
     }
 

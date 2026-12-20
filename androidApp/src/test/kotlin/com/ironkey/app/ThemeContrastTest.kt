@@ -10,7 +10,20 @@ import kotlin.math.min
 
 class ThemeContrastTest {
 
-    private val seeds = listOf("blue", "violet", "jade", "amber", "rose", "teal")
+    private val seeds = listOf(
+        "blue",
+        "indigo",
+        "violet",
+        "plum",
+        "rose",
+        "coral",
+        "amber",
+        "olive",
+        "jade",
+        "teal",
+        "cyan",
+        "slate",
+    )
 
     @Test
     fun allThemeSeedsMeetWcagAaContrastInLightDarkAndAmoled() {

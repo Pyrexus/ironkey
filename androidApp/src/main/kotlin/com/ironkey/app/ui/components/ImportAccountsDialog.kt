@@ -1,19 +1,27 @@
 package com.ironkey.app.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,7 +29,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ironkey.app.R
@@ -38,84 +48,174 @@ fun ImportAccountsDialog(
         val seen = mutableSetOf<String>()
         accounts.indices.filter { index ->
             val key = accounts[index].identityKey()
-            val duplicate = key in duplicateKeys || !seen.add(key)
-            duplicate
+            key in duplicateKeys || !seen.add(key)
         }.toSet()
+    }
+    val selectableIndices = remember(accounts, duplicateIndices) {
+        accounts.indices.filterNot { it in duplicateIndices }
     }
     val selected = remember(accounts, duplicateKeys) {
         mutableStateListOf<Int>().apply {
-            accounts.indices.filterNot { it in duplicateIndices }.forEach(::add)
+            selectableIndices.forEach(::add)
         }
     }
     val selectedAccounts = accounts.filterIndexed { index, _ -> index in selected }
+    val allSelectableChecked = selectableIndices.isNotEmpty() && selected.size == selectableIndices.size
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.import_preview_title)) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 440.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
+        shape = MaterialTheme.shapes.extraLarge,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(R.string.import_preview_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
                 Text(
                     text = stringResource(
                         R.string.import_preview_summary,
                         accounts.size,
                         duplicateIndices.size,
                     ),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp),
                 )
-                accounts.forEachIndexed { index, account ->
-                    val duplicate = index in duplicateIndices
+            }
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (selectableIndices.size > 1) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
-                                if (!duplicate) {
-                                    if (index in selected) selected.remove(index) else selected.add(index)
-                                }
-                            }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                            .padding(bottom = 6.dp),
+                        horizontalArrangement = Arrangement.End,
                     ) {
-                        Checkbox(
-                            checked = index in selected,
-                            enabled = !duplicate,
-                            onCheckedChange = { checked ->
-                                if (checked && index !in selected) selected.add(index)
-                                if (!checked) selected.remove(index)
+                        TextButton(
+                            onClick = {
+                                selected.clear()
+                                if (!allSelectableChecked) {
+                                    selected.addAll(selectableIndices)
+                                }
                             },
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
+                        ) {
                             Text(
-                                text = account.issuer.ifBlank { account.label },
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = if (account.issuer.isBlank()) account.type.name else account.label,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        if (duplicate) {
-                            Text(
-                                text = stringResource(R.string.import_duplicate),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.error,
+                                text = stringResource(
+                                    if (allSelectableChecked) {
+                                        R.string.import_deselect_all
+                                    } else {
+                                        R.string.import_select_all
+                                    },
+                                ),
                             )
                         }
                     }
                 }
-                Spacer(Modifier.padding(bottom = 2.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 380.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    accounts.forEachIndexed { index, account ->
+                        val duplicate = index in duplicateIndices
+                        val isChecked = index in selected
+                        val title = account.issuer.ifBlank { account.label }
+                        val initial = title.firstOrNull()?.uppercaseChar()?.toString() ?: "A"
+
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (duplicate) {
+                                MaterialTheme.colorScheme.surfaceContainerLowest
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLow
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable(enabled = !duplicate) {
+                                    if (isChecked) selected.remove(index) else selected.add(index)
+                                },
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(
+                                    checked = isChecked,
+                                    enabled = !duplicate,
+                                    onCheckedChange = { checked ->
+                                        if (checked && index !in selected) selected.add(index)
+                                        if (!checked) selected.remove(index)
+                                    },
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primaryContainer),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = initial,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = if (account.issuer.isBlank()) {
+                                            "${account.type.name} · ${account.digits} digits"
+                                        } else {
+                                            account.label
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                if (duplicate) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.errorContainer,
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.import_duplicate),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onErrorContainer,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        )
+                                    }
+                                } else {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                    ) {
+                                        Text(
+                                            text = account.type.name,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = stringResource(R.string.import_secrets_hidden),
                     style = MaterialTheme.typography.labelMedium,

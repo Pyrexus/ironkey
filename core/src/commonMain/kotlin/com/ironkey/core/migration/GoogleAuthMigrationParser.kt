@@ -4,7 +4,6 @@ import com.ironkey.core.encoding.Base32
 import com.ironkey.core.model.OtpAccount
 import com.ironkey.core.model.OtpAlgorithm
 import com.ironkey.core.model.OtpType
-import com.ironkey.core.uri.OtpAuthUriParser
 
 /**
  * Pure Kotlin parser for Google Authenticator `otpauth-migration://offline?data=...` URIs.
@@ -36,7 +35,7 @@ object GoogleAuthMigrationParser {
         for (pair in query.split('&')) {
             val eq = pair.indexOf('=')
             if (eq > 0 && pair.substring(0, eq).equals("data", ignoreCase = true)) {
-                dataParam = OtpAuthUriParser.percentDecode(pair.substring(eq + 1))
+                dataParam = percentDecodeBase64(pair.substring(eq + 1))
                 break
             }
         }
@@ -71,7 +70,10 @@ object GoogleAuthMigrationParser {
                 }
                 3 -> {
                     require(wireType == 0) { "Expected varint for batch size" }
-                    batchSize = reader.readVarint().toInt()
+                    val parsedSize = reader.readVarint().toInt()
+                    if (parsedSize > 0) {
+                        batchSize = parsedSize
+                    }
                 }
                 4 -> {
                     require(wireType == 0) { "Expected varint for batch index" }
@@ -104,7 +106,6 @@ object GoogleAuthMigrationParser {
             val fieldNumber = (tag ushr 3).toInt()
             val wireType = (tag and 0x07).toInt()
             require(fieldNumber > 0) { "Invalid protobuf field number" }
-
             when (fieldNumber) {
                 1 -> {
                     require(wireType == 2) { "Expected bytes for secret" }
@@ -120,25 +121,15 @@ object GoogleAuthMigrationParser {
                 }
                 4 -> {
                     require(wireType == 0) { "Expected varint for algorithm" }
-                    algorithm = when (reader.readVarint().toInt()) {
-                        2 -> OtpAlgorithm.SHA256
-                        3 -> OtpAlgorithm.SHA512
-                        else -> OtpAlgorithm.SHA1
-                    }
+                    algorithm = decodeAlgorithm(reader.readVarint().toInt())
                 }
                 5 -> {
                     require(wireType == 0) { "Expected varint for digits" }
-                    digits = when (reader.readVarint().toInt()) {
-                        2 -> 8
-                        else -> 6
-                    }
+                    digits = if (reader.readVarint().toInt() == 2) 8 else 6
                 }
                 6 -> {
                     require(wireType == 0) { "Expected varint for OTP type" }
-                    type = when (reader.readVarint().toInt()) {
-                        1 -> OtpType.HOTP
-                        else -> OtpType.TOTP
-                    }
+                    type = if (reader.readVarint().toInt() == 1) OtpType.HOTP else OtpType.TOTP
                 }
                 7 -> {
                     require(wireType == 0) { "Expected varint for counter" }
@@ -149,16 +140,10 @@ object GoogleAuthMigrationParser {
         }
 
         require(secret.isNotEmpty()) { "Migration entry missing secret" }
-
-        val cleanLabel = if (issuer.isNotBlank() && name.startsWith("$issuer:")) {
-            name.substringAfter("$issuer:").trim()
-        } else {
-            name.trim()
-        }
-
+        val (resolvedIssuer, resolvedLabel) = resolveIssuerAndLabel(issuer, name)
         return OtpAccount(
-            issuer = issuer.trim(),
-            label = cleanLabel.ifEmpty { issuer.ifEmpty { "Account" } },
+            issuer = resolvedIssuer,
+            label = resolvedLabel.ifEmpty { resolvedIssuer.ifEmpty { "Account" } },
             secretBase32 = Base32.encode(secret),
             type = type,
             algorithm = algorithm,
@@ -166,6 +151,47 @@ object GoogleAuthMigrationParser {
             periodSeconds = 30,
             counter = counter,
         )
+    }
+
+    private fun decodeAlgorithm(code: Int): OtpAlgorithm =
+        when (code) {
+            2 -> OtpAlgorithm.SHA256
+            3 -> OtpAlgorithm.SHA512
+            else -> OtpAlgorithm.SHA1
+        }
+
+    private fun resolveIssuerAndLabel(issuer: String, name: String): Pair<String, String> {
+        val trimmedName = name.trim()
+        val trimmedIssuer = issuer.trim()
+        return when {
+            trimmedIssuer.isNotEmpty() && trimmedName.startsWith("$trimmedIssuer:") ->
+                trimmedIssuer to trimmedName.substringAfter("$trimmedIssuer:").trim()
+            trimmedIssuer.isEmpty() && trimmedName.contains(':') -> {
+                val colonIdx = trimmedName.indexOf(':')
+                trimmedName.substring(0, colonIdx).trim() to trimmedName.substring(colonIdx + 1).trim()
+            }
+            else -> trimmedIssuer to trimmedName
+        }
+    }
+
+    private fun percentDecodeBase64(input: String): String {
+        val sb = StringBuilder(input.length)
+        var i = 0
+        while (i < input.length) {
+            val ch = input[i]
+            if (ch == '%' && i + 2 < input.length) {
+                val hex = input.substring(i + 1, i + 3).toIntOrNull(16)
+                if (hex != null) {
+                    sb.append(hex.toChar())
+                    i += 3
+                    continue
+                }
+            }
+            // Preserve '+' as Base64 character; spaces in query-decoded Base64 also map to '+'
+            sb.append(if (ch == ' ') '+' else ch)
+            i++
+        }
+        return sb.toString()
     }
 
     private class ProtoReader(private val data: ByteArray) {

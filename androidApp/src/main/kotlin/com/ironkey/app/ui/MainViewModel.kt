@@ -62,6 +62,9 @@ class MainViewModel(
     private val _events = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val events = _events.asSharedFlow()
 
+    private val _incomingImportUris = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val incomingImportUris = _incomingImportUris.asSharedFlow()
+
     private val tickerMillis = flow {
         while (true) {
             emit(System.currentTimeMillis())
@@ -178,6 +181,10 @@ class MainViewModel(
         }
     }
 
+    fun onIncomingDeepLinkUri(uri: String) {
+        _incomingImportUris.tryEmit(uri)
+    }
+
     fun onImportUri(uri: String) {
         viewModelScope.launch {
             runCatching { accountRepository.importUri(uri) }
@@ -234,6 +241,10 @@ class MainViewModel(
             settingsRepository.setBiometricLock(enabled)
             if (!enabled) unlockedSession.value = true
         }
+    }
+
+    fun onSetBlockScreenshots(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setBlockScreenshots(enabled) }
     }
 
     fun onSetHideCodes(enabled: Boolean) {
