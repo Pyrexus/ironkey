@@ -12,7 +12,7 @@
     <string name="all_groups">All</string>
     <string name="pinned_section">Pinned</string>
     <string name="accounts_empty_title">Your vault is empty</string>
-    <string name="accounts_empty_body">Add an account by scanning a QR code, choosing an image, pasting an otpauth link, or entering a secret key. Everything stays 100% offline on your device.</string>
+    <string name="accounts_empty_body">Add your first verification code to get started.</string>
     <string name="add_account">Add account</string>
     <string name="scan_qr">Scan QR code</string>
     <string name="scan_from_image">Scan from image</string>
@@ -63,6 +63,10 @@
     <string name="pick_image">Pick from gallery</string>
     <string name="settings_title">Settings</string>
     <string name="settings_subtitle">Vault, privacy &amp; personalization</string>
+    <string name="settings_section_security">Security &amp; Privacy</string>
+    <string name="settings_section_personalization">Personalization</string>
+    <string name="settings_section_data_backup">Data &amp; Backup</string>
+    <string name="settings_section_about">About</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_appearance_summary">Themes, dynamic color &amp; accent palette</string>
     <string name="settings_theme">Theme</string>
@@ -77,6 +81,9 @@
     <string name="settings_sort_issuer">Issuer A–Z</string>
     <string name="settings_security">Security &amp; Privacy</string>
     <string name="settings_security_summary">App lock, screenshot blocking &amp; clipboard</string>
+    <string name="settings_security_group_access">Device and app protection</string>
+    <string name="settings_security_group_codes">Code visibility</string>
+    <string name="settings_security_group_clipboard">Clipboard</string>
     <string name="settings_biometric_lock">Biometric / device lock</string>
     <string name="settings_biometric_lock_sub">Require fingerprint, face, or PIN to open IronKey</string>
     <string name="settings_block_screenshots">Block screenshots</string>
@@ -91,6 +98,8 @@
     <string name="settings_backup_info">Your vault is encrypted locally using AES-256-GCM before leaving IronKey. Store your backup file and password safely.</string>
     <string name="settings_import_export">Import / Export</string>
     <string name="settings_import_export_summary">QR codes, Google Authenticator &amp; files</string>
+    <string name="settings_import_section">Import accounts</string>
+    <string name="settings_export_section">Export and backup</string>
     <string name="settings_import_qr">Import from QR code</string>
     <string name="settings_import_qr_sub">Scan otpauth:// or Google Authenticator export QR codes</string>
     <string name="settings_import_qr_image">Import from QR image</string>
@@ -126,6 +135,10 @@
     <string name="settings_import_backup_sub">Restore accounts from a .ironkey backup</string>
     <string name="settings_offline_badge_title">100% Offline Guarantee</string>
     <string name="settings_offline_badge_body">IronKey declares zero INTERNET permission. Your secrets never leave this device.</string>
+    <string name="settings_about_principles_section">Privacy and protection</string>
+    <string name="settings_support_section">Support</string>
+    <string name="settings_support_channel">Telegram support</string>
+    <string name="settings_support_channel_sub">@Quanta_Labs</string>
     <string name="settings_about_quanta">Built by Quanta Lab · Open-source GPL-3.0</string>
     <string name="import_select_all">Select all</string>
     <string name="import_deselect_all">Deselect all</string>

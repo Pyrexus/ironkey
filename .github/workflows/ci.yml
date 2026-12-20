@@ -37,6 +37,20 @@ jobs:
       - name: Run detekt static analysis
         run: gradle detekt --stacktrace
 
+      - name: Verify Material 3 screen tokens
+        shell: bash
+        run: |
+          set -euo pipefail
+          UI="androidApp/src/main/kotlin/com/ironkey/app/ui"
+          if grep -REn '^import androidx\.compose\.material\.' "$UI"; then
+            echo "::error::Material 2 imports are not allowed."
+            exit 1
+          fi
+          if grep -REn 'Color\(0x|[0-9]+(\.[0-9]+)?\.sp\b' "$UI/screens" "$UI/components"; then
+            echo "::error::Screen colors and type sizes must use Material theme tokens."
+            exit 1
+          fi
+
       - name: Run core KMP unit tests (RFC vectors)
         run: gradle :core:jvmTest --stacktrace
 

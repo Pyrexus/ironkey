@@ -1,7 +1,6 @@
 package com.ironkey.app.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,8 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -31,8 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ironkey.app.R
 import com.ironkey.core.model.OtpAccount
@@ -70,6 +69,8 @@ fun ImportAccountsDialog(
                 Text(
                     text = stringResource(R.string.import_preview_title),
                     style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = stringResource(
@@ -125,7 +126,7 @@ fun ImportAccountsDialog(
                         val initial = title.firstOrNull()?.uppercaseChar()?.toString() ?: "A"
 
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = MaterialTheme.shapes.medium,
                             color = if (duplicate) {
                                 MaterialTheme.colorScheme.surfaceContainerLowest
                             } else {
@@ -133,10 +134,17 @@ fun ImportAccountsDialog(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .clickable(enabled = !duplicate) {
-                                    if (isChecked) selected.remove(index) else selected.add(index)
-                                },
+                                .heightIn(min = 48.dp)
+                                .clip(MaterialTheme.shapes.medium)
+                                .toggleable(
+                                    value = isChecked,
+                                    enabled = !duplicate,
+                                    role = Role.Checkbox,
+                                    onValueChange = { checked ->
+                                        if (checked && index !in selected) selected.add(index)
+                                        if (!checked) selected.remove(index)
+                                    },
+                                ),
                         ) {
                             Row(
                                 modifier = Modifier
@@ -147,10 +155,7 @@ fun ImportAccountsDialog(
                                 Checkbox(
                                     checked = isChecked,
                                     enabled = !duplicate,
-                                    onCheckedChange = { checked ->
-                                        if (checked && index !in selected) selected.add(index)
-                                        if (!checked) selected.remove(index)
-                                    },
+                                    onCheckedChange = null,
                                 )
                                 Box(
                                     modifier = Modifier
@@ -170,9 +175,9 @@ fun ImportAccountsDialog(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = title,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                     )
                                     Text(
                                         text = if (account.issuer.isBlank()) {
@@ -180,35 +185,34 @@ fun ImportAccountsDialog(
                                         } else {
                                             account.label
                                         },
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
                                     )
-                                }
-                                if (duplicate) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.errorContainer,
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.import_duplicate),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onErrorContainer,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                        )
-                                    }
-                                } else {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.secondaryContainer,
-                                    ) {
-                                        Text(
-                                            text = account.type.name,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                        )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    if (duplicate) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.errorContainer,
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.import_duplicate),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                            )
+                                        }
+                                    } else {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.secondaryContainer,
+                                        ) {
+                                            Text(
+                                                text = account.type.name,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                            )
+                                        }
                                     }
                                 }
                             }

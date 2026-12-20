@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -45,6 +46,7 @@ data class MainUiState(
     val groups: List<String> = emptyList(),
     val accounts: List<AccountUiItem> = emptyList(),
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
 )
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -58,6 +60,8 @@ class MainViewModel(
     private val selectedGroup = MutableStateFlow("")
     private val revealedIds = MutableStateFlow<Set<Long>>(emptySet())
     private val unlockedSession = MutableStateFlow(false)
+    private val refreshVersion = MutableStateFlow(0L)
+    private val isRefreshing = MutableStateFlow(false)
 
     private val _events = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val events = _events.asSharedFlow()
@@ -80,19 +84,20 @@ class MainViewModel(
         debouncedQuery,
         selectedGroup,
         settingsFlow,
-    ) { query, group, settings ->
+        refreshVersion,
+    ) { query, group, settings, _ ->
         Triple(query, group, settings.sortMode)
     }.flatMapLatest { (query, group, sortMode) ->
         accountRepository.observeAccounts(query, group, sortMode)
-    }
+    }.onEach { isRefreshing.value = false }
 
     val uiState: StateFlow<MainUiState> = combine(
         settingsFlow,
         accountsFlow,
         accountRepository.observeGroups(),
         tickerMillis,
-        combine(searchQuery, selectedGroup, revealedIds, unlockedSession) { q, g, r, u ->
-            FilterSnapshot(q, g, r, u)
+        combine(searchQuery, selectedGroup, revealedIds, unlockedSession, isRefreshing) { q, g, r, u, refreshing ->
+            FilterSnapshot(q, g, r, u, refreshing)
         },
     ) { settings, accounts, groups, nowMillis, snap ->
         val epochSeconds = nowMillis / 1000L
@@ -131,6 +136,7 @@ class MainViewModel(
             groups = groups,
             accounts = items,
             isLoading = false,
+            isRefreshing = snap.isRefreshing,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -144,6 +150,12 @@ class MainViewModel(
 
     fun onGroupSelected(group: String) {
         selectedGroup.value = group
+    }
+
+    fun onRefreshAccounts() {
+        if (isRefreshing.value) return
+        isRefreshing.value = true
+        refreshVersion.update { it + 1L }
     }
 
     fun onUnlockSuccess() {
@@ -286,5 +298,6 @@ class MainViewModel(
         val group: String,
         val revealedIds: Set<Long>,
         val unlockedSession: Boolean,
+        val isRefreshing: Boolean,
     )
 }
