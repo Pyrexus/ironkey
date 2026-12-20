@@ -7,19 +7,18 @@ import android.provider.MediaStore
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ironkey.app.data.prefs.SettingsRepository
+import com.ironkey.app.data.prefs.ThemeMode
 import com.ironkey.app.data.repository.AccountRepository
 import com.ironkey.core.model.OtpAccount
 import com.ironkey.core.model.OtpAlgorithm
 import com.ironkey.core.model.OtpType
-import java.io.File
-import java.io.FileOutputStream
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -28,7 +27,8 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
 /**
- * Captures real emulator screenshots using DEMO DATA ONLY (fake issuers and fake secrets).
+ * Captures real emulator screenshots using DEMO DATA ONLY (fake issuers and fake secrets)
+ * across Light, Dark, AMOLED modes and multiple theme color palettes.
  */
 @RunWith(AndroidJUnit4::class)
 class DemoScreenshotsTest : KoinComponent {
@@ -36,20 +36,16 @@ class DemoScreenshotsTest : KoinComponent {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     private val repository: AccountRepository by inject()
+    private val settingsRepository: SettingsRepository by inject()
 
     @Test
     fun captureDemoScreens() {
-        composeRule.waitForIdle()
-        saveScreenshot("01-onboarding.png")
-
-        // Advance onboarding
-        if (composeRule.onAllNodesWithText("Next").fetchSemanticsNodes().isNotEmpty()) {
-            composeRule.onNodeWithText("Next").performClick()
-            composeRule.waitForIdle()
-            composeRule.onNodeWithText("Get started").performClick()
-            composeRule.waitForIdle()
+        runBlocking {
+            settingsRepository.setThemeMode(ThemeMode.LIGHT)
+            settingsRepository.setThemeSeed("blue")
         }
-
+        composeRule.waitForIdle()
+        Thread.sleep(400)
         saveScreenshot("02-empty-state.png")
 
         // Seed DEMO accounts only (fake secrets)
@@ -79,23 +75,68 @@ class DemoScreenshotsTest : KoinComponent {
                     group = "Dev",
                 ),
             )
+            repository.addAccount(
+                OtpAccount(
+                    issuer = "Vault Mail",
+                    label = "alex@example.net",
+                    secretBase32 = "JBSWY3DPEHPK3PXP",
+                    type = OtpType.TOTP,
+                    algorithm = OtpAlgorithm.SHA1,
+                    digits = 6,
+                    periodSeconds = 30,
+                    group = "Personal",
+                ),
+            )
         }
 
         composeRule.waitForIdle()
         Thread.sleep(500)
         saveScreenshot("03-accounts-list.png")
 
-        // Open Settings tab
-        composeRule.onNodeWithText("Settings").performClick()
-        composeRule.waitForIdle()
-        saveScreenshot("04-settings.png")
-
-        // Back to Accounts & open Add menu
-        composeRule.onNodeWithText("Accounts").performClick()
-        composeRule.waitForIdle()
+        // Open Add menu
         composeRule.onNodeWithContentDescription("Add account").performClick()
         composeRule.waitForIdle()
+        Thread.sleep(300)
         saveScreenshot("05-add-menu.png")
+
+        // Close Add menu
+        composeRule.onNodeWithContentDescription("Close menu").performClick()
+        composeRule.waitForIdle()
+
+        // Settings Light (Ocean/Blue)
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(400)
+        saveScreenshot("04-settings.png")
+
+        // Theme variations: Dark + Iris (violet), AMOLED + Jade, Light + Rose, Dark + Lagoon (teal)
+        captureThemeVariant(ThemeMode.DARK, "violet", "06-accounts-dark-violet.png", "07-settings-dark-violet.png")
+        captureThemeVariant(ThemeMode.AMOLED, "jade", "08-accounts-amoled-jade.png", "09-settings-amoled-jade.png")
+        captureThemeVariant(ThemeMode.LIGHT, "rose", "10-accounts-light-rose.png", null)
+        captureThemeVariant(ThemeMode.DARK, "teal", "11-accounts-dark-teal.png", null)
+    }
+
+    private fun captureThemeVariant(
+        mode: ThemeMode,
+        seed: String,
+        accountsFile: String,
+        settingsFile: String?,
+    ) {
+        runBlocking {
+            settingsRepository.setThemeMode(mode)
+            settingsRepository.setThemeSeed(seed)
+        }
+        composeRule.onNodeWithText("Accounts").performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(500)
+        saveScreenshot(accountsFile)
+
+        if (settingsFile != null) {
+            composeRule.onNodeWithText("Settings").performClick()
+            composeRule.waitForIdle()
+            Thread.sleep(500)
+            saveScreenshot(settingsFile)
+        }
     }
 
     private fun saveScreenshot(name: String) {

@@ -34,24 +34,34 @@ Scan a QR code, and your codes are ready.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/03-accounts-list.webp" width="240" alt="Accounts"></td>
-    <td align="center"><img src="docs/screenshots/05-add-menu.webp" width="240" alt="Add account"></td>
-    <td align="center"><img src="docs/screenshots/04-settings.webp" width="240" alt="Settings"></td>
+    <td align="center"><img src="docs/screenshots/03-accounts-list.webp" width="220" alt="Accounts (Light · Ocean)"></td>
+    <td align="center"><img src="docs/screenshots/06-accounts-dark-violet.webp" width="220" alt="Accounts (Dark · Iris)"></td>
+    <td align="center"><img src="docs/screenshots/08-accounts-amoled-jade.webp" width="220" alt="Accounts (AMOLED · Jade)"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Your codes</sub></td>
-    <td align="center"><sub>Scan to add</sub></td>
-    <td align="center"><sub>Lock and backup</sub></td>
+    <td align="center"><sub>Light · Ocean</sub></td>
+    <td align="center"><sub>Dark · Iris</sub></td>
+    <td align="center"><sub>AMOLED · Jade</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/05-add-menu.webp" width="220" alt="Add account menu"></td>
+    <td align="center"><img src="docs/screenshots/04-settings.webp" width="220" alt="Settings (Light)"></td>
+    <td align="center"><img src="docs/screenshots/09-settings-amoled-jade.webp" width="220" alt="Settings (AMOLED · Jade)"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Add &amp; import menu</sub></td>
+    <td align="center"><sub>Themes &amp; security</sub></td>
+    <td align="center"><sub>AMOLED settings</sub></td>
   </tr>
 </table>
 
 ## Features
 
 - **Fast setup.** Scan a QR code, import from a gallery image, paste an `otpauth://` link or enter a key manually.
-- **Moving from Google Authenticator.** Import your accounts straight from its export QR code.
+- **Import from other authenticators.** Supports Google Authenticator single &amp; multi-QR batch exports (`otpauth-migration://`), Aegis, 2FAS, andOTP, and plain `otpauth://` lists — with selective preview and duplicate detection.
 - **Built for large libraries.** Instant search, pinned favorites and groups. Stays smooth with thousands of accounts.
 - **Standards based.** TOTP and HOTP with SHA-1, SHA-256 and SHA-512, 6 to 8 digits and custom periods.
-- **Material 3 Expressive.** Dynamic color, fluid motion, light and dark themes, and full accessibility support.
+- **Material 3 Expressive.** Google Sans Flex typography, floating pill navigation, wavy progress indicators, 6 curated theme palettes plus Dynamic Color (Material You), Light, Dark &amp; AMOLED modes, and full accessibility support.
 - **Encrypted backup.** Export to a password-protected file and restore it anywhere.
 
 ## Privacy and security

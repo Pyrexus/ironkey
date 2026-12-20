@@ -19,6 +19,7 @@ class AccountRepository(
     private val dao: AccountDao,
     private val crypto: KeystoreCrypto,
 ) {
+    data class ImportSummary(val imported: Int, val skippedDuplicates: Int)
     fun observeAccounts(
         query: String,
         group: String,
@@ -62,6 +63,26 @@ class AccountRepository(
             dao.insertAll(entities)
             entities.size
         }
+
+    suspend fun importAccounts(accounts: List<OtpAccount>): ImportSummary = withContext(Dispatchers.IO) {
+        val existingKeys = dao.getAllOnce().map { it.toDomain().identityKey() }.toMutableSet()
+        val imported = mutableListOf<OtpAccount>()
+        accounts.forEach { account ->
+            if (existingKeys.add(account.identityKey())) imported += account
+        }
+        var order = dao.maxSortOrder()
+        val entities = imported.map { account ->
+            order += 1
+            account.copy(id = 0L, sortOrder = order).toEntity()
+        }
+        if (entities.isNotEmpty()) dao.insertAll(entities)
+        ImportSummary(imported.size, accounts.size - imported.size)
+    }
+
+    suspend fun duplicateIdentityKeys(accounts: List<OtpAccount>): Set<String> = withContext(Dispatchers.IO) {
+        val existingKeys = dao.getAllOnce().map { it.toDomain().identityKey() }.toSet()
+        accounts.mapNotNull { account -> account.identityKey().takeIf { it in existingKeys } }.toSet()
+    }
 
     suspend fun updateAccount(account: OtpAccount) =
         withContext(Dispatchers.IO) {
@@ -118,6 +139,9 @@ class AccountRepository(
             pinned = pinned,
             sortOrder = sortOrder,
         )
+
+    private fun OtpAccount.identityKey(): String =
+        issuer.trim().lowercase() + "|" + label.trim().lowercase() + "|" + secretBase32.uppercase()
 
     private fun OtpAccount.toEntity(): AccountEntity =
         AccountEntity(

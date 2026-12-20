@@ -8,33 +8,41 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ironkey.app.R
 import com.ironkey.app.data.prefs.ThemeMode
@@ -42,25 +50,26 @@ import com.ironkey.app.ui.components.AccountActionsSheet
 import com.ironkey.app.ui.components.BackupPasswordDialog
 import com.ironkey.app.ui.components.DeleteConfirmDialog
 import com.ironkey.app.ui.components.EditAccountDialog
+import com.ironkey.app.ui.components.GlidingNavPill
+import com.ironkey.app.ui.components.ImportAccountsDialog
 import com.ironkey.app.ui.components.ManualEntryDialog
 import com.ironkey.app.ui.components.PasteUriDialog
+import com.ironkey.app.ui.components.SplashLogoTransitionOverlay
 import com.ironkey.app.ui.screens.AccountsScreen
 import com.ironkey.app.ui.screens.LockScreen
-import com.ironkey.app.ui.screens.OnboardingScreen
+import com.ironkey.app.ui.screens.QrScanOutcome
 import com.ironkey.app.ui.screens.QrScannerScreen
+import com.ironkey.app.ui.screens.SettingsDestination
 import com.ironkey.app.ui.screens.SettingsScreen
 import com.ironkey.app.ui.screens.decodeQrFromBitmap
 import com.ironkey.app.ui.theme.IronKeyTheme
+import com.ironkey.core.migration.AuthenticatorImportParser
+import com.ironkey.core.migration.GoogleAuthMigrationParser
 import com.ironkey.core.model.OtpAccount
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
-
-private enum class TopTab {
-    ACCOUNTS,
-    SETTINGS,
-}
 
 @Composable
 fun IronKeyApp(
@@ -72,7 +81,8 @@ fun IronKeyApp(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var currentTab by rememberSaveable { mutableStateOf(TopTab.ACCOUNTS) }
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
+    var settingsDestination by rememberSaveable { mutableStateOf<SettingsDestination?>(null) }
     var showScanner by rememberSaveable { mutableStateOf(false) }
     var showManualDialog by rememberSaveable { mutableStateOf(false) }
     var showPasteDialog by rememberSaveable { mutableStateOf(false) }
@@ -83,10 +93,55 @@ fun IronKeyApp(
     var pendingExportPassword by remember { mutableStateOf<CharArray?>(null) }
     var showExportPasswordDialog by remember { mutableStateOf(false) }
     var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
+    var showImportPreview by remember { mutableStateOf(false) }
+    var importCandidates by remember { mutableStateOf<List<OtpAccount>>(emptyList()) }
+    var importDuplicateKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
+
+    var pendingScannedAccounts by remember { mutableStateOf<List<OtpAccount>?>(null) }
+    var migrationParts by remember { mutableStateOf<Map<Int, List<OtpAccount>>>(emptyMap()) }
+    var migrationBatchSize by remember { mutableIntStateOf(0) }
+    var migrationBatchId by remember { mutableLongStateOf(0L) }
+    var migrationProgress by remember { mutableStateOf<String?>(null) }
+
+    var splashCompleted by rememberSaveable { mutableStateOf(false) }
+    var headerLogoBounds by remember { mutableStateOf<Rect?>(null) }
+
+    fun stageAccounts(accounts: List<OtpAccount>) {
+        scope.launch {
+            runCatching { viewModel.duplicateImportKeys(accounts) }
+                .onSuccess { duplicates ->
+                    importCandidates = accounts
+                    importDuplicateKeys = duplicates
+                    showImportPreview = true
+                }
+                .onFailure { snackbarHostState.showSnackbar(it.message ?: "Unable to prepare import") }
+        }
+    }
+
+    fun stageImportText(contents: String) {
+        runCatching { AuthenticatorImportParser.parse(contents) }
+            .onSuccess(::stageAccounts)
+            .onFailure { error ->
+                scope.launch { snackbarHostState.showSnackbar(error.message ?: "Unsupported import file") }
+            }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { msg ->
             snackbarHostState.showSnackbar(msg)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.incomingImportUris.collect { rawUri ->
+            stageImportText(rawUri)
+        }
+    }
+
+    // Clear active settings sub-screen if user returns to Accounts tab
+    LaunchedEffect(pagerState.currentPage) {
+        if (pagerState.currentPage == 0 && settingsDestination != null) {
+            settingsDestination = null
         }
     }
 
@@ -112,7 +167,7 @@ fun IronKeyApp(
                 }
                 if (qrText != null) {
                     showScanner = false
-                    viewModel.onImportUri(qrText)
+                    stageImportText(qrText)
                 } else {
                     snackbarHostState.showSnackbar("No QR code found in selected image")
                 }
@@ -152,9 +207,41 @@ fun IronKeyApp(
         }
     }
 
+    val accountImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val contents = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    }.getOrNull()
+                }
+                if (contents != null) {
+                    stageImportText(contents)
+                } else {
+                    snackbarHostState.showSnackbar("Unable to read import file")
+                }
+            }
+        }
+    }
+
+    val launchGalleryPicker: () -> Unit = {
+        imagePicker.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+        )
+    }
+
+    val launchFileImport: () -> Unit = {
+        accountImportLauncher.launch(
+            arrayOf("application/json", "text/*", "application/octet-stream"),
+        )
+    }
+
     IronKeyTheme(
         themeMode = state.settings.themeMode,
         dynamicColor = state.settings.dynamicColor,
+        themeSeed = state.settings.themeSeed,
     ) {
         val reduceMotion = remember {
             runCatching {
@@ -165,223 +252,298 @@ fun IronKeyApp(
                 ) == 0f
             }.getOrDefault(false)
         }
-        val reveal = remember { Animatable(if (reduceMotion) 1f else 0.94f) }
-        LaunchedEffect(reduceMotion) {
-            if (!reduceMotion) {
-                reveal.animateTo(
-                    targetValue = 1f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
-                )
-            }
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    val s = reveal.value
-                    scaleX = s
-                    scaleY = s
-                    alpha = ((s - 0.94f) / 0.06f).coerceIn(0f, 1f)
-                },
-        ) {
+
+        Box(modifier = Modifier.fillMaxSize()) {
             when {
-            state.isLocked -> {
-                LockScreen(onUnlockClick = onRequestBiometricUnlock)
-            }
-            !state.settings.onboardingCompleted -> {
-                OnboardingScreen(onFinish = viewModel::onCompleteOnboarding)
-            }
-            showScanner -> {
-                QrScannerScreen(
-                    onQrDetected = { raw ->
-                        showScanner = false
-                        viewModel.onImportUri(raw)
-                    },
-                    onPickImage = {
-                        imagePicker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                        )
-                    },
-                    onBack = { showScanner = false },
-                )
-            }
-            else -> {
-                NavigationSuiteScaffold(
-                    navigationSuiteItems = {
-                        item(
-                            selected = currentTab == TopTab.ACCOUNTS,
-                            onClick = { currentTab = TopTab.ACCOUNTS },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_shield),
-                                    contentDescription = null,
-                                )
-                            },
-                            label = { Text(stringResource(R.string.nav_accounts)) },
-                        )
-                        item(
-                            selected = currentTab == TopTab.SETTINGS,
-                            onClick = { currentTab = TopTab.SETTINGS },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_settings),
-                                    contentDescription = null,
-                                )
-                            },
-                            label = { Text(stringResource(R.string.nav_settings)) },
-                        )
-                    },
-                ) {
+                state.isLocked -> {
+                    LockScreen(onUnlockClick = onRequestBiometricUnlock)
+                }
+                showScanner -> {
+                    QrScannerScreen(
+                        onQrDetected = { raw ->
+                            if (raw.startsWith("otpauth-migration://", ignoreCase = true)) {
+                                var outcome = QrScanOutcome.IGNORED
+                                runCatching { GoogleAuthMigrationParser.parseBatch(raw) }
+                                    .onSuccess { batch ->
+                                        if (migrationBatchSize != batch.batchSize ||
+                                            migrationBatchId != batch.batchId
+                                        ) {
+                                            migrationParts = emptyMap()
+                                        }
+                                        migrationBatchSize = batch.batchSize
+                                        migrationBatchId = batch.batchId
+                                        val updated = migrationParts + (batch.batchIndex to batch.accounts)
+                                        migrationParts = updated
+                                        val totalAccounts = updated.values.sumOf { it.size }
+                                        migrationProgress = "Google Authenticator · ${updated.size} of " +
+                                            "${batch.batchSize} QR · $totalAccounts account(s)"
+                                        if (updated.size >= batch.batchSize) {
+                                            pendingScannedAccounts = updated.toSortedMap().values.flatten()
+                                            outcome = QrScanOutcome.COMPLETED
+                                        } else {
+                                            outcome = QrScanOutcome.CONTINUE_BATCH
+                                        }
+                                    }
+                                    .onFailure { error ->
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                error.message ?: "Invalid migration QR",
+                                            )
+                                        }
+                                    }
+                                outcome
+                            } else {
+                                var outcome = QrScanOutcome.IGNORED
+                                runCatching { AuthenticatorImportParser.parse(raw) }
+                                    .onSuccess { accounts ->
+                                        pendingScannedAccounts = accounts
+                                        outcome = QrScanOutcome.COMPLETED
+                                    }
+                                    .onFailure { error ->
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                error.message ?: "Unsupported QR code",
+                                            )
+                                        }
+                                    }
+                                outcome
+                            }
+                        },
+                        onSuccessAnimationFinished = {
+                            val accounts = pendingScannedAccounts
+                            pendingScannedAccounts = null
+                            showScanner = false
+                            migrationParts = emptyMap()
+                            migrationBatchSize = 0
+                            migrationProgress = null
+                            if (!accounts.isNullOrEmpty()) {
+                                stageAccounts(accounts)
+                            }
+                        },
+                        onPickImage = launchGalleryPicker,
+                        onBack = {
+                            showScanner = false
+                            pendingScannedAccounts = null
+                            migrationParts = emptyMap()
+                            migrationBatchSize = 0
+                            migrationProgress = null
+                        },
+                        progressText = migrationProgress,
+                    )
+                }
+                else -> {
+                    val showNavPill = settingsDestination == null
+
                     Scaffold(
-                        snackbarHost = { SnackbarHost(snackbarHostState) },
+                        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                        snackbarHost = {
+                            SnackbarHost(
+                                hostState = snackbarHostState,
+                                modifier = Modifier
+                                    .navigationBarsPadding()
+                                    .padding(bottom = if (showNavPill) 76.dp else 12.dp),
+                            )
+                        },
                     ) { hostPadding ->
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(hostPadding),
                         ) {
-                            when (currentTab) {
-                                TopTab.ACCOUNTS -> {
-                                    val copiedMsg = if (state.settings.clipboardTimeoutSeconds > 0) {
-                                        stringResource(
-                                            R.string.copied_code,
-                                            state.settings.clipboardTimeoutSeconds,
+                            HorizontalPager(
+                                state = pagerState,
+                                userScrollEnabled = settingsDestination == null,
+                                modifier = Modifier.fillMaxSize(),
+                            ) { page ->
+                                when (page) {
+                                    0 -> {
+                                        val copiedMsg = if (state.settings.clipboardTimeoutSeconds > 0) {
+                                            stringResource(
+                                                R.string.copied_code,
+                                                state.settings.clipboardTimeoutSeconds,
+                                            )
+                                        } else {
+                                            stringResource(R.string.copied_code_no_clear)
+                                        }
+                                        AccountsScreen(
+                                            state = state,
+                                            onSearchChange = viewModel::onSearchQueryChange,
+                                            onGroupSelect = viewModel::onGroupSelected,
+                                            onTapAccount = { item ->
+                                                viewModel.onCopyOrReveal(item, copiedMsg)
+                                            },
+                                            onLongPressAccount = { item ->
+                                                actionTarget = item.account
+                                            },
+                                            onIncrementHotp = viewModel::onIncrementHotp,
+                                            onScanQr = { showScanner = true },
+                                            onPickImage = launchGalleryPicker,
+                                            onPasteUri = { showPasteDialog = true },
+                                            onManualEntry = { showManualDialog = true },
+                                            onImportAccounts = launchFileImport,
+                                            hideLogoForSplash = !splashCompleted && !reduceMotion,
+                                            onLogoPositioned = { rect ->
+                                                if (rect.width > 0f) headerLogoBounds = rect
+                                            },
                                         )
-                                    } else {
-                                        stringResource(R.string.copied_code_no_clear)
                                     }
-                                    AccountsScreen(
-                                        state = state,
-                                        onSearchChange = viewModel::onSearchQueryChange,
-                                        onGroupSelect = viewModel::onGroupSelected,
-                                        onTapAccount = { item ->
-                                            viewModel.onCopyOrReveal(item, copiedMsg)
-                                        },
-                                        onLongPressAccount = { item ->
-                                            actionTarget = item.account
-                                        },
-                                        onIncrementHotp = viewModel::onIncrementHotp,
-                                        onScanQr = { showScanner = true },
-                                        onPickImage = {
-                                            imagePicker.launch(
-                                                PickVisualMediaRequest(
-                                                    ActivityResultContracts.PickVisualMedia.ImageOnly,
+                                    else -> {
+                                        SettingsScreen(
+                                            settings = state.settings,
+                                            activeDestination = settingsDestination,
+                                            onSelectDestination = { settingsDestination = it },
+                                            onSetThemeMode = viewModel::onSetThemeMode,
+                                            onSetDynamicColor = viewModel::onSetDynamicColor,
+                                            onSetThemeSeed = viewModel::onSetThemeSeed,
+                                            onSetBiometricLock = viewModel::onSetBiometricLock,
+                                            onSetBlockScreenshots = viewModel::onSetBlockScreenshots,
+                                            onSetHideCodes = viewModel::onSetHideCodes,
+                                            onSetShowNextCode = viewModel::onSetShowNextCode,
+                                            onSetClipboardTimeout = viewModel::onSetClipboardTimeout,
+                                            onSetSortMode = viewModel::onSetSortMode,
+                                            onExportBackup = { showExportPasswordDialog = true },
+                                            onImportBackup = { openBackupLauncher.launch(arrayOf("*/*")) },
+                                            onImportQr = { showScanner = true },
+                                            onImportQrImage = launchGalleryPicker,
+                                            onImportAccounts = launchFileImport,
+                                            onPasteUri = { showPasteDialog = true },
+                                        )
+                                    }
+                                }
+                            }
+
+                            AnimatedVisibility(
+                                visible = showNavPill,
+                                enter = fadeIn() + slideInVertically { it / 2 },
+                                exit = fadeOut() + slideOutVertically { it / 2 },
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .navigationBarsPadding()
+                                    .padding(bottom = 12.dp),
+                            ) {
+                                GlidingNavPill(
+                                    pagerState = pagerState,
+                                    onSelectTab = { targetPage ->
+                                        scope.launch {
+                                            pagerState.animateScrollToPage(
+                                                page = targetPage,
+                                                animationSpec = spring(
+                                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                                    stiffness = Spring.StiffnessMediumLow,
                                                 ),
                                             )
-                                        },
-                                        onPasteUri = { showPasteDialog = true },
-                                        onManualEntry = { showManualDialog = true },
-                                    )
-                                }
-                                TopTab.SETTINGS -> {
-                                    SettingsScreen(
-                                        settings = state.settings,
-                                        onSetThemeMode = viewModel::onSetThemeMode,
-                                        onSetDynamicColor = viewModel::onSetDynamicColor,
-                                        onSetBiometricLock = viewModel::onSetBiometricLock,
-                                        onSetHideCodes = viewModel::onSetHideCodes,
-                                        onSetShowNextCode = viewModel::onSetShowNextCode,
-                                        onSetClipboardTimeout = viewModel::onSetClipboardTimeout,
-                                        onSetSortMode = viewModel::onSetSortMode,
-                                        onExportBackup = { showExportPasswordDialog = true },
-                                        onImportBackup = {
-                                            openBackupLauncher.launch(arrayOf("*/*"))
-                                        },
-                                    )
-                                }
+                                        }
+                                    },
+                                )
                             }
                         }
                     }
+
+                    if (!splashCompleted) {
+                        SplashLogoTransitionOverlay(
+                            targetBoundsInRoot = headerLogoBounds,
+                            reduceMotion = reduceMotion,
+                            onFinished = { splashCompleted = true },
+                        )
+                    }
                 }
             }
-        }
 
-        if (showManualDialog) {
-            ManualEntryDialog(
-                onDismiss = { showManualDialog = false },
-                onConfirm = { account ->
-                    showManualDialog = false
-                    viewModel.onAddAccount(account)
-                },
-            )
-        }
+            if (showManualDialog) {
+                ManualEntryDialog(
+                    onDismiss = { showManualDialog = false },
+                    onConfirm = { account ->
+                        showManualDialog = false
+                        viewModel.onAddAccount(account)
+                    },
+                )
+            }
 
-        if (showPasteDialog) {
-            PasteUriDialog(
-                onDismiss = { showPasteDialog = false },
-                onConfirm = { uri ->
-                    showPasteDialog = false
-                    viewModel.onImportUri(uri)
-                },
-            )
-        }
+            if (showPasteDialog) {
+                PasteUriDialog(
+                    onDismiss = { showPasteDialog = false },
+                    onConfirm = { uri ->
+                        showPasteDialog = false
+                        stageImportText(uri)
+                    },
+                )
+            }
 
-        actionTarget?.let { target ->
-            AccountActionsSheet(
-                account = target,
-                onDismiss = { actionTarget = null },
-                onTogglePin = { viewModel.onTogglePin(target) },
-                onEdit = { editTarget = target },
-                onDelete = { deleteTarget = target },
-            )
-        }
+            if (showImportPreview) {
+                ImportAccountsDialog(
+                    accounts = importCandidates,
+                    duplicateKeys = importDuplicateKeys,
+                    onDismiss = { showImportPreview = false },
+                    onImport = { selected ->
+                        showImportPreview = false
+                        viewModel.onImportAccounts(selected)
+                    },
+                )
+            }
 
-        editTarget?.let { target ->
-            EditAccountDialog(
-                account = target,
-                onDismiss = { editTarget = null },
-                onConfirm = { updated ->
-                    editTarget = null
-                    viewModel.onUpdateAccount(updated)
-                },
-            )
-        }
+            actionTarget?.let { target ->
+                AccountActionsSheet(
+                    account = target,
+                    onDismiss = { actionTarget = null },
+                    onTogglePin = { viewModel.onTogglePin(target) },
+                    onEdit = { editTarget = target },
+                    onDelete = { deleteTarget = target },
+                )
+            }
 
-        deleteTarget?.let { target ->
-            DeleteConfirmDialog(
-                account = target,
-                onDismiss = { deleteTarget = null },
-                onConfirm = {
-                    deleteTarget = null
-                    viewModel.onDeleteAccount(target.id)
-                },
-            )
-        }
+            editTarget?.let { target ->
+                EditAccountDialog(
+                    account = target,
+                    onDismiss = { editTarget = null },
+                    onConfirm = { updated ->
+                        editTarget = null
+                        viewModel.onUpdateAccount(updated)
+                    },
+                )
+            }
 
-        if (showExportPasswordDialog) {
-            BackupPasswordDialog(
-                title = stringResource(R.string.settings_export_backup),
-                onDismiss = { showExportPasswordDialog = false },
-                onConfirm = { password ->
-                    showExportPasswordDialog = false
-                    pendingExportPassword = password
-                    createBackupLauncher.launch("ironkey-backup.ironkey")
-                },
-            )
-        }
+            deleteTarget?.let { target ->
+                DeleteConfirmDialog(
+                    account = target,
+                    onDismiss = { deleteTarget = null },
+                    onConfirm = {
+                        deleteTarget = null
+                        viewModel.onDeleteAccount(target.id)
+                    },
+                )
+            }
 
-        pendingImportUri?.let { uri ->
-            BackupPasswordDialog(
-                title = stringResource(R.string.settings_import_backup),
-                onDismiss = { pendingImportUri = null },
-                onConfirm = { password ->
-                    pendingImportUri = null
-                    scope.launch {
-                        val bytes = withContext(Dispatchers.IO) {
-                            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            if (showExportPasswordDialog) {
+                BackupPasswordDialog(
+                    title = stringResource(R.string.settings_export_backup),
+                    onDismiss = { showExportPasswordDialog = false },
+                    onConfirm = { password ->
+                        showExportPasswordDialog = false
+                        pendingExportPassword = password
+                        createBackupLauncher.launch("ironkey-backup.ironkey")
+                    },
+                )
+            }
+
+            pendingImportUri?.let { uri ->
+                BackupPasswordDialog(
+                    title = stringResource(R.string.settings_import_backup),
+                    onDismiss = { pendingImportUri = null },
+                    onConfirm = { password ->
+                        pendingImportUri = null
+                        scope.launch {
+                            val bytes = withContext(Dispatchers.IO) {
+                                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                            }
+                            if (bytes != null) {
+                                viewModel.importBackup(bytes, password)
+                            } else {
+                                snackbarHostState.showSnackbar("Unable to read backup file")
+                            }
                         }
-                        if (bytes != null) {
-                            viewModel.importBackup(bytes, password)
-                        } else {
-                            snackbarHostState.showSnackbar("Unable to read backup file")
-                        }
-                    }
-                },
-            )
-        }
+                    },
+                )
+            }
         }
     }
 }
@@ -426,6 +588,7 @@ private fun AccountsScreenPreview() {
             onPickImage = {},
             onPasteUri = {},
             onManualEntry = {},
+            onImportAccounts = {},
         )
     }
 }

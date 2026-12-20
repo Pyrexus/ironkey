@@ -43,7 +43,12 @@ jobs:
         run: gradle :core:jvmTest :androidApp:testDebugUnitTest --stacktrace
 
       - name: Assemble Release APKs
-        run: gradle :androidApp:assembleDebug :androidApp:assembleRelease --stacktrace
+        run: |
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            mkdir -p "$HOME/.android"
+            keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          gradle :androidApp:assembleDebug :androidApp:assembleRelease --stacktrace
 
       - name: Permission & Size Gate (< 5 MB)
         run: |

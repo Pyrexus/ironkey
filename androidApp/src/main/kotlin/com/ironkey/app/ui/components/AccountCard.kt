@@ -1,6 +1,9 @@
 package com.ironkey.app.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -15,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -23,13 +26,19 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -41,6 +50,16 @@ import com.ironkey.app.ui.AccountUiItem
 import com.ironkey.core.model.OtpType
 import kotlin.math.abs
 
+/**
+ * Returns 0f at >= 10s, gradually interpolates 0f..1f across 10s -> 5s, and 1f at <= 5s.
+ */
+internal fun timerUrgencyFraction(remainingSeconds: Float): Float =
+    when {
+        remainingSeconds >= 10f -> 0f
+        remainingSeconds <= 5f -> 1f
+        else -> ((10f - remainingSeconds) / 5f).coerceIn(0f, 1f)
+    }
+
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AccountCard(
@@ -51,19 +70,60 @@ fun AccountCard(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val account = item.account
-    val isExpiring = account.type == OtpType.TOTP && item.remainingSeconds <= 5
+
+    val continuousRemaining = if (account.type == OtpType.TOTP) {
+        item.progress.coerceIn(0f, 1f) * account.periodSeconds.toFloat()
+    } else {
+        Float.MAX_VALUE
+    }
+    val urgency = if (account.type == OtpType.TOTP) {
+        timerUrgencyFraction(continuousRemaining)
+    } else {
+        0f
+    }
+    val isCritical = account.type == OtpType.TOTP && continuousRemaining < 5f
+
+    val blendedColor = lerp(
+        MaterialTheme.colorScheme.primary,
+        MaterialTheme.colorScheme.error,
+        urgency,
+    )
     val codeColor by animateColorAsState(
-        targetValue = if (isExpiring) {
-            MaterialTheme.colorScheme.error
-        } else {
-            MaterialTheme.colorScheme.primary
-        },
+        targetValue = blendedColor,
+        animationSpec = tween(durationMillis = 120),
         label = "codeColor",
     )
 
+    val shakeOffsetDp = remember { Animatable(0f) }
+    LaunchedEffect(isCritical, item.remainingSeconds) {
+        if (isCritical) {
+            val steps = listOf(-2.6f, 2.6f, -1.8f, 1.8f, -0.8f, 0f)
+            for (target in steps) {
+                shakeOffsetDp.animateTo(
+                    targetValue = target,
+                    animationSpec = tween(durationMillis = 42),
+                )
+            }
+        } else {
+            shakeOffsetDp.snapTo(0f)
+        }
+    }
+    val shakePx = with(density) { shakeOffsetDp.value.dp.toPx() }
+
+    val cardBorderColor by animateColorAsState(
+        targetValue = if (isCritical) {
+            MaterialTheme.colorScheme.error.copy(alpha = 0.42f)
+        } else {
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
+        },
+        animationSpec = tween(durationMillis = 200),
+        label = "cardBorderColor",
+    )
+
     val displayTitle = account.issuer.ifBlank { account.label }
-    val avatarInitial = displayTitle.firstOrNull()?.uppercaseChar()?.toString() ?: "S"
+    val avatarInitial = displayTitle.firstOrNull()?.uppercaseChar()?.toString() ?: "I"
     val avatarBg = when (abs(displayTitle.hashCode()) % 3) {
         0 -> MaterialTheme.colorScheme.primaryContainer
         1 -> MaterialTheme.colorScheme.secondaryContainer
@@ -90,151 +150,177 @@ fun AccountCard(
                 },
             ),
         shape = MaterialTheme.shapes.large,
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 1.dp),
         colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = MaterialTheme.shapes.large,
+            border = BorderStroke(1.dp, cardBorderColor),
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(avatarBg),
-                    contentAlignment = Alignment.Center,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = avatarInitial,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = avatarFg,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(14.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(avatarBg),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Text(
-                            text = displayTitle,
+                            text = avatarInitial,
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
+                            color = avatarFg,
+                            fontWeight = FontWeight.Bold,
                         )
-                        if (account.pinned) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Icon(
-                                painter = painterResource(R.drawable.ic_push_pin),
-                                contentDescription = stringResource(R.string.pinned_section),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp),
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = displayTitle,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (account.pinned) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_push_pin),
+                                    contentDescription = stringResource(R.string.pinned_section),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(15.dp),
+                                )
+                            }
+                        }
+                        if (account.issuer.isNotBlank() && account.label.isNotBlank()) {
+                            Text(
+                                text = account.label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
-                    if (account.issuer.isNotBlank() && account.label.isNotBlank()) {
-                        Text(
-                            text = account.label,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
 
-                if (account.group.isNotBlank()) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    AssistChip(
-                        onClick = {},
-                        label = {
+                    if (account.group.isNotBlank()) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
+                        ) {
                             Text(
                                 text = account.group,
                                 style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             )
-                        },
-                    )
+                        }
+                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column {
-                    Text(
-                        text = if (item.isRevealed) {
-                            item.formattedCode
-                        } else {
-                            "••• •••"
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(
+                        modifier = Modifier.graphicsLayer {
+                            translationX = shakePx * 0.55f
                         },
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = if (item.isRevealed) {
-                            codeColor
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                    if (!item.isRevealed) {
+                    ) {
                         Text(
-                            text = stringResource(R.string.tap_to_reveal),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else if (item.nextFormattedCode != null) {
-                        Text(
-                            text = stringResource(R.string.next_code_prefix, item.nextFormattedCode),
-                            style = MaterialTheme.typography.labelMedium.copy(
+                            text = if (item.isRevealed) {
+                                item.formattedCode
+                            } else {
+                                "••• •••"
+                            },
+                            style = MaterialTheme.typography.displaySmall.copy(
                                 fontFeatureSettings = "tnum",
+                                fontWeight = FontWeight.SemiBold,
                             ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (item.isRevealed) {
+                                codeColor
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                         )
+                        if (!item.isRevealed) {
+                            Text(
+                                text = stringResource(R.string.tap_to_reveal),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else if (item.nextFormattedCode != null) {
+                            Text(
+                                text = stringResource(R.string.next_code_prefix, item.nextFormattedCode),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    if (account.type == OtpType.TOTP) {
+                        Surface(
+                            shape = CircleShape,
+                            color = codeColor.copy(alpha = 0.13f),
+                            modifier = Modifier.graphicsLayer {
+                                translationX = shakePx
+                            },
+                        ) {
+                            Text(
+                                text = "${item.remainingSeconds}s",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFeatureSettings = "tnum",
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                color = codeColor,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            )
+                        }
+                    } else {
+                        FilledTonalIconButton(
+                            onClick = onIncrementHotp,
+                            modifier = Modifier.size(44.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_refresh),
+                                contentDescription = stringResource(R.string.increment_hotp),
+                            )
+                        }
                     }
                 }
 
                 if (account.type == OtpType.TOTP) {
-                    Text(
-                        text = "${item.remainingSeconds}s",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFeatureSettings = "tnum",
-                        ),
+                    Spacer(modifier = Modifier.height(12.dp))
+                    LinearWavyProgressIndicator(
+                        progress = { item.progress.coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth(),
                         color = codeColor,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     )
-                } else {
-                    FilledTonalIconButton(
-                        onClick = onIncrementHotp,
-                        modifier = Modifier.size(48.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_refresh),
-                            contentDescription = stringResource(R.string.increment_hotp),
-                        )
-                    }
                 }
-            }
-
-            if (account.type == OtpType.TOTP) {
-                Spacer(modifier = Modifier.height(10.dp))
-                LinearWavyProgressIndicator(
-                    progress = { item.progress.coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = codeColor,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                )
             }
         }
     }
