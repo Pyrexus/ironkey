@@ -15,7 +15,7 @@
   "devDependencies": {
     "@types/chrome": "^0.3.10",
     "esbuild": "^0.25.2",
-    "typescript": "^5.8.2",
+    "typescript": "^7.0.2",
     "web-ext": "^8.5.0"
   }
 }
