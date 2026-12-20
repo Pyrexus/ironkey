@@ -413,38 +413,38 @@ private val DefaultPalette = PaletteColors(
 
 internal fun seededColorScheme(dark: Boolean, seed: String): ColorScheme {
     val colors = SeedPalettes[seed] ?: DefaultPalette
-    return if (dark) {
-        DarkColorScheme.copy(
-            primary = colors.darkPrimary,
-            onPrimary = colors.darkOnPrimary,
-            primaryContainer = colors.darkContainer,
-            onPrimaryContainer = Color(0xFFFFFFFF),
-            secondary = colors.darkPrimary,
-            onSecondary = colors.darkOnPrimary,
-            secondaryContainer = colors.darkContainer,
-            onSecondaryContainer = Color(0xFFFFFFFF),
-            tertiary = colors.darkPrimary,
-            onTertiary = colors.darkOnPrimary,
-            tertiaryContainer = colors.darkContainer,
-            onTertiaryContainer = Color(0xFFFFFFFF),
-        )
-    } else {
-        LightColorScheme.copy(
-            primary = colors.lightPrimary,
-            onPrimary = colors.lightOnPrimary,
-            primaryContainer = colors.lightContainer,
-            onPrimaryContainer = colors.lightOnContainer,
-            secondary = colors.lightPrimary,
-            onSecondary = colors.lightOnPrimary,
-            secondaryContainer = colors.lightContainer,
-            onSecondaryContainer = colors.lightOnContainer,
-            tertiary = colors.lightPrimary,
-            onTertiary = colors.lightOnPrimary,
-            tertiaryContainer = colors.lightContainer,
-            onTertiaryContainer = colors.lightOnContainer,
-        )
-    }
+    return if (dark) darkSeededScheme(colors) else lightSeededScheme(colors)
 }
+
+private fun darkSeededScheme(colors: PaletteColors): ColorScheme = DarkColorScheme.copy(
+    primary = colors.darkPrimary,
+    onPrimary = colors.darkOnPrimary,
+    primaryContainer = colors.darkContainer,
+    onPrimaryContainer = Color(0xFFFFFFFF),
+    secondary = colors.darkPrimary,
+    onSecondary = colors.darkOnPrimary,
+    secondaryContainer = colors.darkContainer,
+    onSecondaryContainer = Color(0xFFFFFFFF),
+    tertiary = colors.darkPrimary,
+    onTertiary = colors.darkOnPrimary,
+    tertiaryContainer = colors.darkContainer,
+    onTertiaryContainer = Color(0xFFFFFFFF),
+)
+
+private fun lightSeededScheme(colors: PaletteColors): ColorScheme = LightColorScheme.copy(
+    primary = colors.lightPrimary,
+    onPrimary = colors.lightOnPrimary,
+    primaryContainer = colors.lightContainer,
+    onPrimaryContainer = colors.lightOnContainer,
+    secondary = colors.lightPrimary,
+    onSecondary = colors.lightOnPrimary,
+    secondaryContainer = colors.lightContainer,
+    onSecondaryContainer = colors.lightOnContainer,
+    tertiary = colors.lightPrimary,
+    onTertiary = colors.lightOnPrimary,
+    tertiaryContainer = colors.lightContainer,
+    onTertiaryContainer = colors.lightOnContainer,
+)
 
 private data class PaletteColors(
     val lightPrimary: Color,
