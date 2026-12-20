@@ -1,127 +1,654 @@
 package com.ironkey.app.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.ironkey.app.BuildConfig
 import com.ironkey.app.R
 import com.ironkey.app.data.prefs.AppSettings
 import com.ironkey.app.data.prefs.SortMode
 import com.ironkey.app.data.prefs.ThemeMode
+import com.ironkey.app.ui.components.IronKeyLogoMark
+import com.ironkey.app.ui.theme.ThemePaletteOption
+import com.ironkey.app.ui.theme.ThemePaletteOptions
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
+    activeDestination: SettingsDestination?,
+    onSelectDestination: (SettingsDestination?) -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
     onSetDynamicColor: (Boolean) -> Unit,
+    onSetThemeSeed: (String) -> Unit,
     onSetBiometricLock: (Boolean) -> Unit,
+    onSetBlockScreenshots: (Boolean) -> Unit,
     onSetHideCodes: (Boolean) -> Unit,
     onSetShowNextCode: (Boolean) -> Unit,
     onSetClipboardTimeout: (Int) -> Unit,
     onSetSortMode: (SortMode) -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
+    onImportQr: () -> Unit,
+    onImportQrImage: () -> Unit,
+    onImportAccounts: () -> Unit,
+    onPasteUri: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    BackHandler(enabled = activeDestination != null) {
+        onSelectDestination(null)
+    }
 
-    Scaffold(
+    AnimatedContent(
+        targetState = activeDestination,
         modifier = modifier
             .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.settings_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                },
-                scrollBehavior = scrollBehavior,
-            )
+            .background(MaterialTheme.colorScheme.background),
+        transitionSpec = {
+            if (targetState != null) {
+                (slideInHorizontally(tween(260)) { it / 4 } + fadeIn(tween(220))) togetherWith
+                    (slideOutHorizontally(tween(220)) { -it / 6 } + fadeOut(tween(180)))
+            } else {
+                (slideInHorizontally(tween(260)) { -it / 4 } + fadeIn(tween(220))) togetherWith
+                    (slideOutHorizontally(tween(220)) { it / 6 } + fadeOut(tween(180)))
+            }
         },
-    ) { innerPadding ->
-        LazyColumn(
+        label = "settingsNavigation",
+    ) { destination ->
+        when (destination) {
+            null -> SettingsHub(
+                settings = settings,
+                onOpen = onSelectDestination,
+            )
+            SettingsDestination.ENCRYPTED_BACKUP -> EncryptedBackupSubScreen(
+                onBack = { onSelectDestination(null) },
+                onExportBackup = onExportBackup,
+                onImportBackup = onImportBackup,
+            )
+            SettingsDestination.SECURITY_PRIVACY -> SecurityPrivacySubScreen(
+                settings = settings,
+                onBack = { onSelectDestination(null) },
+                onSetBiometricLock = onSetBiometricLock,
+                onSetBlockScreenshots = onSetBlockScreenshots,
+                onSetHideCodes = onSetHideCodes,
+                onSetShowNextCode = onSetShowNextCode,
+                onSetClipboardTimeout = onSetClipboardTimeout,
+            )
+            SettingsDestination.APPEARANCE -> AppearanceSubScreen(
+                settings = settings,
+                onBack = { onSelectDestination(null) },
+                onSetThemeMode = onSetThemeMode,
+                onSetDynamicColor = onSetDynamicColor,
+                onSetThemeSeed = onSetThemeSeed,
+                onSetSortMode = onSetSortMode,
+            )
+            SettingsDestination.IMPORT_EXPORT -> ImportExportSubScreen(
+                onBack = { onSelectDestination(null) },
+                onImportQr = onImportQr,
+                onImportQrImage = onImportQrImage,
+                onImportAccounts = onImportAccounts,
+                onPasteUri = onPasteUri,
+                onExportBackup = onExportBackup,
+            )
+            SettingsDestination.ABOUT -> AboutSubScreen(
+                onBack = { onSelectDestination(null) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsHub(
+    settings: AppSettings,
+    onOpen: (SettingsDestination) -> Unit,
+) {
+    val modeLabel = stringResource(
+        when (settings.themeMode) {
+            ThemeMode.SYSTEM -> R.string.theme_system
+            ThemeMode.LIGHT -> R.string.theme_light
+            ThemeMode.DARK -> R.string.theme_dark
+            ThemeMode.AMOLED -> R.string.theme_amoled
+        },
+    )
+    val paletteLabel = if (settings.themeSeed == "dynamic") {
+        stringResource(R.string.theme_dynamic)
+    } else {
+        val option = ThemePaletteOptions.find { it.seed == settings.themeSeed }
+        stringResource(option?.labelRes ?: R.string.theme_blue)
+    }
+
+    val entries = listOf(
+        HubEntry(
+            destination = SettingsDestination.ENCRYPTED_BACKUP,
+            iconRes = R.drawable.ic_backup,
+            title = stringResource(R.string.settings_backup),
+            subtitle = stringResource(R.string.settings_backup_summary),
+        ),
+        HubEntry(
+            destination = SettingsDestination.SECURITY_PRIVACY,
+            iconRes = R.drawable.ic_shield,
+            title = stringResource(R.string.settings_security),
+            subtitle = stringResource(R.string.settings_security_summary),
+        ),
+        HubEntry(
+            destination = SettingsDestination.APPEARANCE,
+            iconRes = R.drawable.ic_palette,
+            title = stringResource(R.string.settings_appearance),
+            subtitle = "$modeLabel · $paletteLabel",
+        ),
+        HubEntry(
+            destination = SettingsDestination.IMPORT_EXPORT,
+            iconRes = R.drawable.ic_import_export,
+            title = stringResource(R.string.settings_import_export),
+            subtitle = stringResource(R.string.settings_import_export_summary),
+        ),
+        HubEntry(
+            destination = SettingsDestination.ABOUT,
+            iconRes = R.drawable.ic_info,
+            title = stringResource(R.string.settings_about),
+            subtitle = stringResource(R.string.settings_about_summary),
+        ),
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .consumeWindowInsets(innerPadding),
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontSize = 27.sp,
+                    lineHeight = 31.sp,
+                    letterSpacing = (-0.7).sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                text = stringResource(R.string.settings_subtitle),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = innerPadding.calculateTopPadding() + 8.dp,
-                bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                top = 6.dp,
+                bottom = 120.dp,
             ),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            items(entries.size, key = { entries[it].destination.name }) { idx ->
+                val entry = entries[idx]
+                SettingsHubCard(
+                    entry = entry,
+                    onClick = { onOpen(entry.destination) },
+                )
+            }
+        }
+    }
+}
+
+private data class HubEntry(
+    val destination: SettingsDestination,
+    val iconRes: Int,
+    val title: String,
+    val subtitle: String,
+)
+
+@Composable
+private fun SettingsHubCard(
+    entry: HubEntry,
+    onClick: () -> Unit,
+) {
+    ElevatedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.large,
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 0.5.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = MaterialTheme.shapes.large,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(44.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(entry.iconRes),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = entry.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = entry.subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    painter = painterResource(R.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SubScreenFrame(
+    title: String,
+    onBack: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        TopAppBar(
+            title = {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            },
+            navigationIcon = {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = stringResource(R.string.navigate_back),
+                    )
+                }
+            },
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            modifier = Modifier.statusBarsPadding(),
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.background,
+            ),
+        )
+        content()
+    }
+}
+
+@Composable
+private fun SettingsGroupCard(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)),
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun GroupDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+    )
+}
+
+@Composable
+private fun EncryptedBackupSubScreen(
+    onBack: () -> Unit,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
+) {
+    val itemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    SubScreenFrame(title = stringResource(R.string.settings_backup), onBack = onBack) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding(),
+            contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(key = "offline_badge", contentType = "badge") {
-                ElevatedCard(
+            item {
+                Surface(
                     shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.elevatedCardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    ),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    ListItem(
-                        headlineContent = {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_backup),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(26.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_backup_info),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                }
+            }
+            item {
+                SettingsGroupCard {
+                    Column {
+                        ListItem(
+                            colors = itemColors,
+                            headlineContent = { Text(stringResource(R.string.settings_export_backup)) },
+                            supportingContent = { Text(stringResource(R.string.settings_export_backup_sub)) },
+                            leadingContent = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_backup),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                            trailingContent = {
+                                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+                            },
+                            modifier = Modifier.clickable(onClick = onExportBackup),
+                        )
+                        GroupDivider()
+                        ListItem(
+                            colors = itemColors,
+                            headlineContent = { Text(stringResource(R.string.settings_import_backup)) },
+                            supportingContent = { Text(stringResource(R.string.settings_import_backup_sub)) },
+                            leadingContent = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_download),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                            trailingContent = {
+                                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+                            },
+                            modifier = Modifier.clickable(onClick = onImportBackup),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SecurityPrivacySubScreen(
+    settings: AppSettings,
+    onBack: () -> Unit,
+    onSetBiometricLock: (Boolean) -> Unit,
+    onSetBlockScreenshots: (Boolean) -> Unit,
+    onSetHideCodes: (Boolean) -> Unit,
+    onSetShowNextCode: (Boolean) -> Unit,
+    onSetClipboardTimeout: (Int) -> Unit,
+) {
+    val itemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    SubScreenFrame(title = stringResource(R.string.settings_security), onBack = onBack) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                SettingsGroupCard {
+                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        ListItem(
+                            colors = itemColors,
+                            headlineContent = { Text(stringResource(R.string.settings_biometric_lock)) },
+                            supportingContent = { Text(stringResource(R.string.settings_biometric_lock_sub)) },
+                            trailingContent = {
+                                Switch(
+                                    checked = settings.biometricLockEnabled,
+                                    onCheckedChange = onSetBiometricLock,
+                                )
+                            },
+                        )
+                        GroupDivider()
+                        ListItem(
+                            colors = itemColors,
+                            headlineContent = { Text(stringResource(R.string.settings_block_screenshots)) },
+                            supportingContent = { Text(stringResource(R.string.settings_block_screenshots_sub)) },
+                            trailingContent = {
+                                Switch(
+                                    checked = settings.blockScreenshots,
+                                    onCheckedChange = onSetBlockScreenshots,
+                                )
+                            },
+                        )
+                        GroupDivider()
+                        ListItem(
+                            colors = itemColors,
+                            headlineContent = { Text(stringResource(R.string.settings_hide_codes)) },
+                            supportingContent = { Text(stringResource(R.string.settings_hide_codes_sub)) },
+                            trailingContent = {
+                                Switch(
+                                    checked = settings.hideCodesUntilTapped,
+                                    onCheckedChange = onSetHideCodes,
+                                )
+                            },
+                        )
+                        GroupDivider()
+                        ListItem(
+                            colors = itemColors,
+                            headlineContent = { Text(stringResource(R.string.settings_next_code)) },
+                            supportingContent = { Text(stringResource(R.string.settings_next_code_sub)) },
+                            trailingContent = {
+                                Switch(
+                                    checked = settings.showNextCode,
+                                    onCheckedChange = onSetShowNextCode,
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+            item {
+                SettingsGroupCard {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = stringResource(R.string.settings_clipboard_timeout),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(15 to "15s", 30 to "30s", 60 to "60s", 0 to "Off").forEach { (sec, label) ->
+                                FilterChip(
+                                    selected = settings.clipboardTimeoutSeconds == sec,
+                                    onClick = { onSetClipboardTimeout(sec) },
+                                    shape = CircleShape,
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    ),
+                                    label = { Text(label) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AppearanceSubScreen(
+    settings: AppSettings,
+    onBack: () -> Unit,
+    onSetThemeMode: (ThemeMode) -> Unit,
+    onSetDynamicColor: (Boolean) -> Unit,
+    onSetThemeSeed: (String) -> Unit,
+    onSetSortMode: (SortMode) -> Unit,
+) {
+    val itemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    SubScreenFrame(title = stringResource(R.string.settings_appearance), onBack = onBack) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // Live accent preview card
+            item {
+                SettingsGroupCard {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IronKeyLogoMark(size = 44.dp)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(R.string.settings_offline_badge_title),
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                text = "IronKey Vault",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
-                        },
-                        supportingContent = {
                             Text(
-                                text = stringResource(R.string.settings_offline_badge_body),
+                                text = "482 910",
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    fontFeatureSettings = "tnum",
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                        ) {
+                            Text(
+                                text = "24s",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFeatureSettings = "tnum",
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             )
-                        },
-                        leadingContent = {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_shield),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                        },
-                    )
+                        }
+                    }
                 }
             }
 
-            item(key = "appearance", contentType = "section") {
-                SectionHeader(stringResource(R.string.settings_appearance))
-                ElevatedCard(
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.elevatedCardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
-                ) {
+            // Theme mode & Dynamic color
+            item {
+                SettingsGroupCard {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
                             text = stringResource(R.string.settings_theme),
@@ -141,18 +668,26 @@ fun SettingsScreen(
                                     selected = settings.themeMode == mode,
                                     onClick = { onSetThemeMode(mode) },
                                     shape = SegmentedButtonDefaults.itemShape(idx, modes.size),
+                                    icon = {},
                                 ) {
-                                    Text(stringResource(labelRes), maxLines = 1)
+                                    Text(
+                                        text = stringResource(labelRes),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
                             }
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
+                        GroupDivider()
                         ListItem(
+                            colors = itemColors,
                             headlineContent = { Text(stringResource(R.string.settings_dynamic_color)) },
                             supportingContent = { Text(stringResource(R.string.settings_dynamic_color_sub)) },
                             trailingContent = {
                                 Switch(
-                                    checked = settings.dynamicColor,
+                                    checked = settings.themeSeed == "dynamic",
                                     onCheckedChange = onSetDynamicColor,
                                 )
                             },
@@ -161,125 +696,346 @@ fun SettingsScreen(
                 }
             }
 
-            item(key = "security", contentType = "section") {
-                SectionHeader(stringResource(R.string.settings_security))
-                ElevatedCard(
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.elevatedCardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
-                ) {
-                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                        ListItem(
-                            headlineContent = { Text(stringResource(R.string.settings_biometric_lock)) },
-                            supportingContent = { Text(stringResource(R.string.settings_biometric_lock_sub)) },
-                            trailingContent = {
-                                Switch(
-                                    checked = settings.biometricLockEnabled,
-                                    onCheckedChange = onSetBiometricLock,
-                                )
-                            },
+            // Curated color palette grid
+            item {
+                SettingsGroupCard {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = stringResource(R.string.settings_theme_color),
+                            style = MaterialTheme.typography.titleMedium,
                         )
-                        ListItem(
-                            headlineContent = { Text(stringResource(R.string.settings_hide_codes)) },
-                            supportingContent = { Text(stringResource(R.string.settings_hide_codes_sub)) },
-                            trailingContent = {
-                                Switch(
-                                    checked = settings.hideCodesUntilTapped,
-                                    onCheckedChange = onSetHideCodes,
+                        Spacer(modifier = Modifier.height(12.dp))
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            maxItemsInEachRow = 4,
+                        ) {
+                            ThemePaletteOptions.forEach { option ->
+                                PaletteSwatchItem(
+                                    option = option,
+                                    selected = settings.themeSeed == option.seed,
+                                    onClick = { onSetThemeSeed(option.seed) },
+                                    modifier = Modifier.weight(1f),
                                 )
-                            },
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Sort order
+            item {
+                SettingsGroupCard {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = stringResource(R.string.settings_sort_order),
+                            style = MaterialTheme.typography.titleMedium,
                         )
-                        ListItem(
-                            headlineContent = { Text(stringResource(R.string.settings_next_code)) },
-                            supportingContent = { Text(stringResource(R.string.settings_next_code_sub)) },
-                            trailingContent = {
-                                Switch(
-                                    checked = settings.showNextCode,
-                                    onCheckedChange = onSetShowNextCode,
-                                )
-                            },
-                        )
-                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                            Text(
-                                text = stringResource(R.string.settings_clipboard_timeout),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf(15 to "15s", 30 to "30s", 60 to "60s", 0 to "Off").forEach { (sec, label) ->
-                                    FilterChip(
-                                        selected = settings.clipboardTimeoutSeconds == sec,
-                                        onClick = { onSetClipboardTimeout(sec) },
-                                        label = { Text(label) },
+                        Spacer(modifier = Modifier.height(10.dp))
+                        val sortModes = SortMode.entries
+                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                            sortModes.forEachIndexed { idx, mode ->
+                                SegmentedButton(
+                                    selected = settings.sortMode == mode,
+                                    onClick = { onSetSortMode(mode) },
+                                    shape = SegmentedButtonDefaults.itemShape(idx, sortModes.size),
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            if (mode == SortMode.CUSTOM) {
+                                                R.string.settings_sort_custom
+                                            } else {
+                                                R.string.settings_sort_issuer
+                                            },
+                                        ),
                                     )
                                 }
                             }
                         }
-                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                            Text(
-                                text = "Sort order",
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            val sortModes = SortMode.entries
-                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                                sortModes.forEachIndexed { idx, mode ->
-                                    SegmentedButton(
-                                        selected = settings.sortMode == mode,
-                                        onClick = { onSetSortMode(mode) },
-                                        shape = SegmentedButtonDefaults.itemShape(idx, sortModes.size),
-                                    ) {
-                                        Text(if (mode == SortMode.CUSTOM) "Custom" else "Issuer A–Z")
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
-            }
-
-            item(key = "backup", contentType = "section") {
-                SectionHeader(stringResource(R.string.settings_backup))
-                ElevatedCard(
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.elevatedCardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
-                ) {
-                    Column {
-                        ListItem(
-                            headlineContent = { Text(stringResource(R.string.settings_export_backup)) },
-                            supportingContent = { Text(stringResource(R.string.settings_export_backup_sub)) },
-                            modifier = Modifier.clickable(onClick = onExportBackup),
-                        )
-                        ListItem(
-                            headlineContent = { Text(stringResource(R.string.settings_import_backup)) },
-                            supportingContent = { Text(stringResource(R.string.settings_import_backup_sub)) },
-                            modifier = Modifier.clickable(onClick = onImportBackup),
-                        )
-                    }
-                }
-            }
-
-            item(key = "quanta_lab", contentType = "footer") {
-                Text(
-                    text = stringResource(R.string.settings_about_quanta),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-                )
             }
         }
     }
 }
 
 @Composable
-private fun SectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-    )
+private fun PaletteSwatchItem(
+    option: ThemePaletteOption,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .clip(CircleShape)
+                .background(
+                    brush = Brush.linearGradient(
+                        colors = listOf(option.swatchPrimary, option.swatchContainer),
+                    ),
+                )
+                .then(
+                    if (selected) {
+                        Modifier.border(
+                            width = 3.dp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            shape = CircleShape,
+                        )
+                    } else {
+                        Modifier.border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                            shape = CircleShape,
+                        )
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                    modifier = Modifier.size(22.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_check),
+                            contentDescription = null,
+                            tint = option.swatchPrimary,
+                            modifier = Modifier.size(15.dp),
+                        )
+                    }
+                }
+            }
+        }
+        Text(
+            text = stringResource(option.labelRes),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun ImportExportSubScreen(
+    onBack: () -> Unit,
+    onImportQr: () -> Unit,
+    onImportQrImage: () -> Unit,
+    onImportAccounts: () -> Unit,
+    onPasteUri: () -> Unit,
+    onExportBackup: () -> Unit,
+) {
+    val itemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    SubScreenFrame(title = stringResource(R.string.settings_import_export), onBack = onBack) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                SettingsGroupCard {
+                    Column {
+                        ListItem(
+                            colors = itemColors,
+                            headlineContent = { Text(stringResource(R.string.settings_import_qr)) },
+                            supportingContent = { Text(stringResource(R.string.settings_import_qr_sub)) },
+                            leadingContent = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_qr_code_scanner),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                            trailingContent = {
+                                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+                            },
+                            modifier = Modifier.clickable(onClick = onImportQr),
+                        )
+                        GroupDivider()
+                        ListItem(
+                            colors = itemColors,
+                            headlineContent = { Text(stringResource(R.string.settings_import_qr_image)) },
+                            supportingContent = { Text(stringResource(R.string.settings_import_qr_image_sub)) },
+                            leadingContent = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_photo_library),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                            trailingContent = {
+                                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+                            },
+                            modifier = Modifier.clickable(onClick = onImportQrImage),
+                        )
+                        GroupDivider()
+                        ListItem(
+                            colors = itemColors,
+                            headlineContent = { Text(stringResource(R.string.settings_import_accounts)) },
+                            supportingContent = { Text(stringResource(R.string.settings_import_accounts_sub)) },
+                            leadingContent = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_download),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                            trailingContent = {
+                                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+                            },
+                            modifier = Modifier.clickable(onClick = onImportAccounts),
+                        )
+                        GroupDivider()
+                        ListItem(
+                            colors = itemColors,
+                            headlineContent = { Text(stringResource(R.string.settings_import_paste)) },
+                            supportingContent = { Text(stringResource(R.string.settings_import_paste_sub)) },
+                            leadingContent = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_link),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                            trailingContent = {
+                                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+                            },
+                            modifier = Modifier.clickable(onClick = onPasteUri),
+                        )
+                    }
+                }
+            }
+            item {
+                SettingsGroupCard {
+                    ListItem(
+                        colors = itemColors,
+                        headlineContent = { Text(stringResource(R.string.settings_export_backup)) },
+                        supportingContent = { Text(stringResource(R.string.settings_export_backup_sub)) },
+                        leadingContent = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_backup),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        },
+                        trailingContent = {
+                            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+                        },
+                        modifier = Modifier.clickable(onClick = onExportBackup),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AboutSubScreen(
+    onBack: () -> Unit,
+) {
+    val itemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    SubScreenFrame(title = stringResource(R.string.settings_about), onBack = onBack) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                SettingsGroupCard {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp, horizontal = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        IronKeyLogoMark(size = 64.dp)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            item {
+                SettingsGroupCard {
+                    Column {
+                        ListItem(
+                            colors = itemColors,
+                            headlineContent = { Text(stringResource(R.string.settings_offline_badge_title)) },
+                            supportingContent = { Text(stringResource(R.string.settings_offline_badge_body)) },
+                            leadingContent = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_shield),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                        )
+                        GroupDivider()
+                        ListItem(
+                            colors = itemColors,
+                            headlineContent = { Text(stringResource(R.string.settings_about_security_title)) },
+                            supportingContent = { Text(stringResource(R.string.settings_about_security_body)) },
+                            leadingContent = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_lock),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                        )
+                        GroupDivider()
+                        ListItem(
+                            colors = itemColors,
+                            headlineContent = { Text(stringResource(R.string.settings_about_license_title)) },
+                            supportingContent = { Text(stringResource(R.string.settings_about_license_body)) },
+                            leadingContent = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_info),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

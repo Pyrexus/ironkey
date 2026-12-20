@@ -1,6 +1,9 @@
 package com.ironkey.app.ui.theme
 
+import android.app.Activity
 import android.os.Build
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -14,14 +17,60 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import com.ironkey.app.R
 import com.ironkey.app.data.prefs.ThemeMode
+
+private val GoogleSansFlex = FontFamily(
+    Font(
+        R.font.google_sans_flex,
+        weight = FontWeight.Normal,
+        variationSettings = FontVariation.Settings(
+            FontWeight.Normal,
+            FontStyle.Normal,
+            FontVariation.opticalSizing(14.sp),
+        ),
+    ),
+    Font(
+        R.font.google_sans_flex,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(
+            FontWeight.Medium,
+            FontStyle.Normal,
+            FontVariation.opticalSizing(14.sp),
+        ),
+    ),
+    Font(
+        R.font.google_sans_flex,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(
+            FontWeight.SemiBold,
+            FontStyle.Normal,
+            FontVariation.opticalSizing(14.sp),
+        ),
+    ),
+    Font(
+        R.font.google_sans_flex,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(
+            FontWeight.Bold,
+            FontStyle.Normal,
+            FontVariation.opticalSizing(14.sp),
+        ),
+    ),
+)
 
 private val LightColorScheme = lightColorScheme(
     primary = Color(0xFF1A56DB),
@@ -99,61 +148,80 @@ val IronKeyShapes = Shapes(
 
 val IronKeyTypography = Typography(
     displaySmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = GoogleSansFlex,
         fontWeight = FontWeight.SemiBold,
         fontSize = 36.sp,
         lineHeight = 44.sp,
         letterSpacing = 0.sp,
     ),
     headlineMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = GoogleSansFlex,
         fontWeight = FontWeight.SemiBold,
         fontSize = 28.sp,
         lineHeight = 36.sp,
     ),
     headlineSmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = GoogleSansFlex,
         fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 32.sp,
     ),
     titleLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = GoogleSansFlex,
         fontWeight = FontWeight.Medium,
         fontSize = 22.sp,
         lineHeight = 28.sp,
     ),
     titleMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = GoogleSansFlex,
         fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
         lineHeight = 24.sp,
     ),
     bodyLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = GoogleSansFlex,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 24.sp,
     ),
     bodyMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = GoogleSansFlex,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
     ),
     labelLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = GoogleSansFlex,
         fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
         lineHeight = 20.sp,
     ),
-)
+).let { typography ->
+    typography.copy(
+        displayLarge = typography.displayLarge.copy(fontFamily = GoogleSansFlex),
+        displayMedium = typography.displayMedium.copy(fontFamily = GoogleSansFlex),
+        displaySmall = typography.displaySmall.copy(fontFamily = GoogleSansFlex),
+        headlineLarge = typography.headlineLarge.copy(fontFamily = GoogleSansFlex),
+        headlineMedium = typography.headlineMedium.copy(fontFamily = GoogleSansFlex),
+        headlineSmall = typography.headlineSmall.copy(fontFamily = GoogleSansFlex),
+        titleLarge = typography.titleLarge.copy(fontFamily = GoogleSansFlex),
+        titleMedium = typography.titleMedium.copy(fontFamily = GoogleSansFlex),
+        titleSmall = typography.titleSmall.copy(fontFamily = GoogleSansFlex),
+        bodyLarge = typography.bodyLarge.copy(fontFamily = GoogleSansFlex),
+        bodyMedium = typography.bodyMedium.copy(fontFamily = GoogleSansFlex),
+        bodySmall = typography.bodySmall.copy(fontFamily = GoogleSansFlex),
+        labelLarge = typography.labelLarge.copy(fontFamily = GoogleSansFlex),
+        labelMedium = typography.labelMedium.copy(fontFamily = GoogleSansFlex),
+        labelSmall = typography.labelSmall.copy(fontFamily = GoogleSansFlex),
+    )
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun IronKeyTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     dynamicColor: Boolean = true,
+    themeSeed: String = if (dynamicColor) "dynamic" else "blue",
     content: @Composable () -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
@@ -165,14 +233,24 @@ fun IronKeyTheme(
 
     val context = LocalContext.current
     val baseScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+        themeSeed == "dynamic" && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (useDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        useDark -> DarkColorScheme
-        else -> LightColorScheme
+        else -> seededColorScheme(useDark, themeSeed)
     }
 
-    val colorScheme = if (themeMode == ThemeMode.AMOLED) baseScheme.toAmoled() else baseScheme
+    val targetScheme = if (themeMode == ThemeMode.AMOLED) baseScheme.toAmoled() else baseScheme
+    val colorScheme = targetScheme.animated()
+
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !useDark
+            controller.isAppearanceLightNavigationBars = !useDark
+        }
+    }
 
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
@@ -182,3 +260,241 @@ fun IronKeyTheme(
         content = content,
     )
 }
+
+@Composable
+private fun ColorScheme.animated(): ColorScheme {
+    val spec = tween<Color>(durationMillis = 320)
+    return copy(
+        primary = animateColorAsState(primary, spec, label = "primary").value,
+        onPrimary = animateColorAsState(onPrimary, spec, label = "onPrimary").value,
+        primaryContainer = animateColorAsState(primaryContainer, spec, label = "primaryContainer").value,
+        onPrimaryContainer = animateColorAsState(onPrimaryContainer, spec, label = "onPrimaryContainer").value,
+        secondary = animateColorAsState(secondary, spec, label = "secondary").value,
+        onSecondary = animateColorAsState(onSecondary, spec, label = "onSecondary").value,
+        secondaryContainer = animateColorAsState(secondaryContainer, spec, label = "secondaryContainer").value,
+        onSecondaryContainer = animateColorAsState(onSecondaryContainer, spec, label = "onSecondaryContainer").value,
+        tertiary = animateColorAsState(tertiary, spec, label = "tertiary").value,
+        onTertiary = animateColorAsState(onTertiary, spec, label = "onTertiary").value,
+        tertiaryContainer = animateColorAsState(tertiaryContainer, spec, label = "tertiaryContainer").value,
+        onTertiaryContainer = animateColorAsState(onTertiaryContainer, spec, label = "onTertiaryContainer").value,
+        background = animateColorAsState(background, spec, label = "background").value,
+        onBackground = animateColorAsState(onBackground, spec, label = "onBackground").value,
+        surface = animateColorAsState(surface, spec, label = "surface").value,
+        onSurface = animateColorAsState(onSurface, spec, label = "onSurface").value,
+        surfaceVariant = animateColorAsState(surfaceVariant, spec, label = "surfaceVariant").value,
+        onSurfaceVariant = animateColorAsState(onSurfaceVariant, spec, label = "onSurfaceVariant").value,
+        surfaceContainerLowest = animateColorAsState(
+            surfaceContainerLowest,
+            spec,
+            label = "surfaceContainerLowest",
+        ).value,
+        surfaceContainerLow = animateColorAsState(
+            surfaceContainerLow,
+            spec,
+            label = "surfaceContainerLow",
+        ).value,
+        surfaceContainer = animateColorAsState(surfaceContainer, spec, label = "surfaceContainer").value,
+        surfaceContainerHigh = animateColorAsState(
+            surfaceContainerHigh,
+            spec,
+            label = "surfaceContainerHigh",
+        ).value,
+        surfaceContainerHighest = animateColorAsState(
+            surfaceContainerHighest,
+            spec,
+            label = "surfaceContainerHighest",
+        ).value,
+    )
+}
+
+data class ThemePaletteOption(
+    val seed: String,
+    val labelRes: Int,
+    val swatchPrimary: Color,
+    val swatchContainer: Color,
+)
+
+val ThemePaletteOptions: List<ThemePaletteOption> = listOf(
+    ThemePaletteOption("blue", R.string.theme_blue, Color(0xFF1A56DB), Color(0xFFDCE5FF)),
+    ThemePaletteOption("indigo", R.string.theme_indigo, Color(0xFF3B49C6), Color(0xFFDFE1FF)),
+    ThemePaletteOption("violet", R.string.theme_violet, Color(0xFF6750A4), Color(0xFFEADDFF)),
+    ThemePaletteOption("plum", R.string.theme_plum, Color(0xFF8A377D), Color(0xFFFFD7F2)),
+    ThemePaletteOption("rose", R.string.theme_rose, Color(0xFF9B4054), Color(0xFFFFD9DF)),
+    ThemePaletteOption("coral", R.string.theme_coral, Color(0xFFA93728), Color(0xFFFFDAD4)),
+    ThemePaletteOption("amber", R.string.theme_amber, Color(0xFF725B00), Color(0xFFF4E1A1)),
+    ThemePaletteOption("olive", R.string.theme_olive, Color(0xFF43651C), Color(0xFFC4EF94)),
+    ThemePaletteOption("jade", R.string.theme_jade, Color(0xFF006B56), Color(0xFFC1F0DF)),
+    ThemePaletteOption("teal", R.string.theme_teal, Color(0xFF006874), Color(0xFF9EEFFD)),
+    ThemePaletteOption("cyan", R.string.theme_cyan, Color(0xFF00628C), Color(0xFFC7E7FF)),
+    ThemePaletteOption("slate", R.string.theme_slate, Color(0xFF425B6B), Color(0xFFC9E6F7)),
+)
+
+private val SeedPalettes: Map<String, PaletteColors> = mapOf(
+    "indigo" to PaletteColors(
+        lightPrimary = Color(0xFF3B49C6),
+        lightOnPrimary = Color(0xFFFFFFFF),
+        lightContainer = Color(0xFFDFE1FF),
+        lightOnContainer = Color(0xFF081166),
+        darkPrimary = Color(0xFFBCC2FF),
+        darkOnPrimary = Color(0xFF16238F),
+        darkContainer = Color(0xFF2734A5),
+        darkOnContainer = Color(0xFFE8EAFF),
+    ),
+    "violet" to PaletteColors(
+        lightPrimary = Color(0xFF6750A4),
+        lightOnPrimary = Color(0xFFFFFFFF),
+        lightContainer = Color(0xFFEADDFF),
+        lightOnContainer = Color(0xFF21005D),
+        darkPrimary = Color(0xFFD0BCFF),
+        darkOnPrimary = Color(0xFF381E72),
+        darkContainer = Color(0xFF563E82),
+        darkOnContainer = Color(0xFFF3EDFF),
+    ),
+    "plum" to PaletteColors(
+        lightPrimary = Color(0xFF8A377D),
+        lightOnPrimary = Color(0xFFFFFFFF),
+        lightContainer = Color(0xFFFFD7F2),
+        lightOnContainer = Color(0xFF380033),
+        darkPrimary = Color(0xFFF7B0E6),
+        darkOnPrimary = Color(0xFF550E4D),
+        darkContainer = Color(0xFF6E2465),
+        darkOnContainer = Color(0xFFFFD7F2),
+    ),
+    "rose" to PaletteColors(
+        lightPrimary = Color(0xFF9B4054),
+        lightOnPrimary = Color(0xFFFFFFFF),
+        lightContainer = Color(0xFFFFD9DF),
+        lightOnContainer = Color(0xFF400014),
+        darkPrimary = Color(0xFFFFB2BF),
+        darkOnPrimary = Color(0xFF5C162A),
+        darkContainer = Color(0xFF7D2B40),
+        darkOnContainer = Color(0xFFFFD9DF),
+    ),
+    "coral" to PaletteColors(
+        lightPrimary = Color(0xFFA93728),
+        lightOnPrimary = Color(0xFFFFFFFF),
+        lightContainer = Color(0xFFFFDAD4),
+        lightOnContainer = Color(0xFF410200),
+        darkPrimary = Color(0xFFFFB4A8),
+        darkOnPrimary = Color(0xFF650D05),
+        darkContainer = Color(0xFF872216),
+        darkOnContainer = Color(0xFFFFDAD4),
+    ),
+    "amber" to PaletteColors(
+        lightPrimary = Color(0xFF725B00),
+        lightOnPrimary = Color(0xFFFFFFFF),
+        lightContainer = Color(0xFFF4E1A1),
+        lightOnContainer = Color(0xFF251A00),
+        darkPrimary = Color(0xFFE9C64A),
+        darkOnPrimary = Color(0xFF3D2F00),
+        darkContainer = Color(0xFF5B4700),
+        darkOnContainer = Color(0xFFF4D66C),
+    ),
+    "olive" to PaletteColors(
+        lightPrimary = Color(0xFF43651C),
+        lightOnPrimary = Color(0xFFFFFFFF),
+        lightContainer = Color(0xFFC4EF94),
+        lightOnContainer = Color(0xFF102000),
+        darkPrimary = Color(0xFFA9D37B),
+        darkOnPrimary = Color(0xFF1E3700),
+        darkContainer = Color(0xFF2F4E08),
+        darkOnContainer = Color(0xFFC4EF94),
+    ),
+    "jade" to PaletteColors(
+        lightPrimary = Color(0xFF006B56),
+        lightOnPrimary = Color(0xFFFFFFFF),
+        lightContainer = Color(0xFFC1F0DF),
+        lightOnContainer = Color(0xFF002117),
+        darkPrimary = Color(0xFF75DDBE),
+        darkOnPrimary = Color(0xFF00382B),
+        darkContainer = Color(0xFF00513F),
+        darkOnContainer = Color(0xFFB2F0D7),
+    ),
+    "teal" to PaletteColors(
+        lightPrimary = Color(0xFF006874),
+        lightOnPrimary = Color(0xFFFFFFFF),
+        lightContainer = Color(0xFF9EEFFD),
+        lightOnContainer = Color(0xFF001F24),
+        darkPrimary = Color(0xFF4DD8E7),
+        darkOnPrimary = Color(0xFF00363C),
+        darkContainer = Color(0xFF00515B),
+        darkOnContainer = Color(0xFFA8EFF5),
+    ),
+    "cyan" to PaletteColors(
+        lightPrimary = Color(0xFF00628C),
+        lightOnPrimary = Color(0xFFFFFFFF),
+        lightContainer = Color(0xFFC7E7FF),
+        lightOnContainer = Color(0xFF001E2E),
+        darkPrimary = Color(0xFF83CFFF),
+        darkOnPrimary = Color(0xFF00334B),
+        darkContainer = Color(0xFF004B6C),
+        darkOnContainer = Color(0xFFC7E7FF),
+    ),
+    "slate" to PaletteColors(
+        lightPrimary = Color(0xFF425B6B),
+        lightOnPrimary = Color(0xFFFFFFFF),
+        lightContainer = Color(0xFFC9E6F7),
+        lightOnContainer = Color(0xFF001E2B),
+        darkPrimary = Color(0xFFADCBE0),
+        darkOnPrimary = Color(0xFF13303E),
+        darkContainer = Color(0xFF2C4756),
+        darkOnContainer = Color(0xFFC9E6F7),
+    ),
+)
+
+private val DefaultPalette = PaletteColors(
+    lightPrimary = Color(0xFF1A56DB),
+    lightOnPrimary = Color(0xFFFFFFFF),
+    lightContainer = Color(0xFFDCE5FF),
+    lightOnContainer = Color(0xFF001947),
+    darkPrimary = Color(0xFFB4C5FF),
+    darkOnPrimary = Color(0xFF002D6F),
+    darkContainer = Color(0xFF00429C),
+    darkOnContainer = Color(0xFFDCE5FF),
+)
+
+internal fun seededColorScheme(dark: Boolean, seed: String): ColorScheme {
+    val colors = SeedPalettes[seed] ?: DefaultPalette
+    return if (dark) {
+        DarkColorScheme.copy(
+            primary = colors.darkPrimary,
+            onPrimary = colors.darkOnPrimary,
+            primaryContainer = colors.darkContainer,
+            onPrimaryContainer = Color(0xFFFFFFFF),
+            secondary = colors.darkPrimary,
+            onSecondary = colors.darkOnPrimary,
+            secondaryContainer = colors.darkContainer,
+            onSecondaryContainer = Color(0xFFFFFFFF),
+            tertiary = colors.darkPrimary,
+            onTertiary = colors.darkOnPrimary,
+            tertiaryContainer = colors.darkContainer,
+            onTertiaryContainer = Color(0xFFFFFFFF),
+        )
+    } else {
+        LightColorScheme.copy(
+            primary = colors.lightPrimary,
+            onPrimary = colors.lightOnPrimary,
+            primaryContainer = colors.lightContainer,
+            onPrimaryContainer = colors.lightOnContainer,
+            secondary = colors.lightPrimary,
+            onSecondary = colors.lightOnPrimary,
+            secondaryContainer = colors.lightContainer,
+            onSecondaryContainer = colors.lightOnContainer,
+            tertiary = colors.lightPrimary,
+            onTertiary = colors.lightOnPrimary,
+            tertiaryContainer = colors.lightContainer,
+            onTertiaryContainer = colors.lightOnContainer,
+        )
+    }
+}
+
+private data class PaletteColors(
+    val lightPrimary: Color,
+    val lightOnPrimary: Color,
+    val lightContainer: Color,
+    val lightOnContainer: Color,
+    val darkPrimary: Color,
+    val darkOnPrimary: Color,
+    val darkContainer: Color,
+    val darkOnContainer: Color,
+)

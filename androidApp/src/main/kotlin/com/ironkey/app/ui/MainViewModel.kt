@@ -62,6 +62,9 @@ class MainViewModel(
     private val _events = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val events = _events.asSharedFlow()
 
+    private val _incomingImportUris = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val incomingImportUris = _incomingImportUris.asSharedFlow()
+
     private val tickerMillis = flow {
         while (true) {
             emit(System.currentTimeMillis())
@@ -178,6 +181,10 @@ class MainViewModel(
         }
     }
 
+    fun onIncomingDeepLinkUri(uri: String) {
+        _incomingImportUris.tryEmit(uri)
+    }
+
     fun onImportUri(uri: String) {
         viewModelScope.launch {
             runCatching { accountRepository.importUri(uri) }
@@ -185,6 +192,22 @@ class MainViewModel(
                 .onFailure { _events.tryEmit(it.message ?: "Invalid QR or otpauth link") }
         }
     }
+
+    fun onImportAccounts(accounts: List<OtpAccount>) {
+        viewModelScope.launch {
+            runCatching { accountRepository.importAccounts(accounts) }
+                .onSuccess { summary ->
+                    _events.tryEmit(
+                        "Imported " + summary.imported + " account(s), skipped " +
+                            summary.skippedDuplicates + " duplicate(s)",
+                    )
+                }
+                .onFailure { _events.tryEmit(it.message ?: "Import failed") }
+        }
+    }
+
+    suspend fun duplicateImportKeys(accounts: List<OtpAccount>): Set<String> =
+        accountRepository.duplicateIdentityKeys(accounts)
 
     fun onUpdateAccount(account: OtpAccount) {
         viewModelScope.launch {
@@ -203,7 +226,14 @@ class MainViewModel(
     }
 
     fun onSetDynamicColor(enabled: Boolean) {
-        viewModelScope.launch { settingsRepository.setDynamicColor(enabled) }
+        viewModelScope.launch {
+            settingsRepository.setDynamicColor(enabled)
+            settingsRepository.setThemeSeed(if (enabled) "dynamic" else "blue")
+        }
+    }
+
+    fun onSetThemeSeed(seed: String) {
+        viewModelScope.launch { settingsRepository.setThemeSeed(seed) }
     }
 
     fun onSetBiometricLock(enabled: Boolean) {
@@ -211,6 +241,10 @@ class MainViewModel(
             settingsRepository.setBiometricLock(enabled)
             if (!enabled) unlockedSession.value = true
         }
+    }
+
+    fun onSetBlockScreenshots(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setBlockScreenshots(enabled) }
     }
 
     fun onSetHideCodes(enabled: Boolean) {
