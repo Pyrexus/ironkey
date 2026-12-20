@@ -104,12 +104,6 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
-enum class QrScanOutcome {
-    COMPLETED,
-    CONTINUE_BATCH,
-    IGNORED,
-}
-
 private val ScannerSuccessGreen = Color(0xFF2EBD85)
 
 @Composable

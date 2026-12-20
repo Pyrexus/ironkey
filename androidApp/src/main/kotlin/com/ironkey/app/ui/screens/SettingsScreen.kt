@@ -73,14 +73,6 @@ import com.ironkey.app.ui.components.IronKeyLogoMark
 import com.ironkey.app.ui.theme.ThemePaletteOption
 import com.ironkey.app.ui.theme.ThemePaletteOptions
 
-enum class SettingsDestination {
-    ENCRYPTED_BACKUP,
-    SECURITY_PRIVACY,
-    APPEARANCE,
-    IMPORT_EXPORT,
-    ABOUT,
-}
-
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
