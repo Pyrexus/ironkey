@@ -5,10 +5,12 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Scrim
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -45,6 +48,7 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 import com.ironkey.app.R
 import com.ironkey.app.ui.components.AccountActionsSheet
+import com.ironkey.app.ui.components.AccountsActionMenu
 import com.ironkey.app.ui.components.BackupPasswordDialog
 import com.ironkey.app.ui.components.DeleteConfirmDialog
 import com.ironkey.app.ui.components.EditAccountDialog
@@ -88,6 +92,7 @@ fun IronKeyApp(
         mutableStateOf(listOf(AppDestination.ACCOUNTS))
     }
     val currentDestination = backStack.last()
+    var fabMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var showScanner by rememberSaveable { mutableStateOf(false) }
     var showManualDialog by rememberSaveable { mutableStateOf(false) }
     var showPasteDialog by rememberSaveable { mutableStateOf(false) }
@@ -110,6 +115,12 @@ fun IronKeyApp(
 
     var splashCompleted by rememberSaveable { mutableStateOf(false) }
     var headerLogoBounds by remember { mutableStateOf<Rect?>(null) }
+
+    LaunchedEffect(currentDestination, state.isLocked, showScanner) {
+        if (currentDestination != AppDestination.ACCOUNTS || state.isLocked || showScanner) {
+            fabMenuExpanded = false
+        }
+    }
 
     fun stageAccounts(accounts: List<OtpAccount>) {
         scope.launch {
@@ -241,6 +252,17 @@ fun IronKeyApp(
         dynamicColor = state.settings.dynamicColor,
         themeSeed = state.settings.themeSeed,
     ) {
+        val fabScrimAlpha by animateFloatAsState(
+            targetValue = if (fabMenuExpanded) 0.32f else 0f,
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            label = "fabMenuScrimAlpha",
+        )
+        BackHandler(
+            enabled = currentDestination == AppDestination.ACCOUNTS &&
+                !state.isLocked && !showScanner && fabMenuExpanded,
+        ) {
+            fabMenuExpanded = false
+        }
         val reduceMotion = remember {
             runCatching {
                 Settings.Global.getFloat(
@@ -334,6 +356,22 @@ fun IronKeyApp(
 
                     Scaffold(
                         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                        floatingActionButton = {
+                            if (currentDestination == AppDestination.ACCOUNTS) {
+                                AccountsActionMenu(
+                                    expanded = fabMenuExpanded,
+                                    onExpandedChange = { fabMenuExpanded = it },
+                                    onScanQr = { showScanner = true },
+                                    onPickImage = launchGalleryPicker,
+                                    onPasteUri = { showPasteDialog = true },
+                                    onManualEntry = { showManualDialog = true },
+                                    onImportAccounts = launchFileImport,
+                                    modifier = Modifier
+                                        .navigationBarsPadding()
+                                        .padding(bottom = 78.dp),
+                                )
+                            }
+                        },
                         snackbarHost = {
                             SnackbarHost(
                                 hostState = snackbarHostState,
@@ -383,7 +421,6 @@ fun IronKeyApp(
                                                 onManualEntry = { showManualDialog = true },
                                                 onImportAccounts = launchFileImport,
                                                 onRefresh = viewModel::onRefreshAccounts,
-                                                isActive = currentDestination == AppDestination.ACCOUNTS,
                                                 hideLogoForSplash = !splashCompleted && !reduceMotion,
                                                 onLogoPositioned = { rect ->
                                                     if (rect.width > 0f) headerLogoBounds = rect
@@ -448,6 +485,16 @@ fun IronKeyApp(
                                             listOf(AppDestination.ACCOUNTS, AppDestination.SETTINGS)
                                         }
                                     },
+                                )
+                            }
+
+                            if (fabMenuExpanded || fabScrimAlpha > 0f) {
+                                Scrim(
+                                    contentDescription = stringResource(R.string.close_menu),
+                                    modifier = Modifier.fillMaxSize(),
+                                    onClick = { fabMenuExpanded = false },
+                                    alpha = { fabScrimAlpha },
+                                    color = MaterialTheme.colorScheme.scrim,
                                 )
                             }
                         }

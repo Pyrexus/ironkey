@@ -1,7 +1,5 @@
 package com.ironkey.app.ui.screens
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -34,29 +31,20 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FloatingActionButtonMenu
-import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Scrim
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -96,27 +84,12 @@ fun AccountsScreen(
     onManualEntry: () -> Unit,
     onImportAccounts: () -> Unit,
     onRefresh: () -> Unit,
-    isActive: Boolean = true,
     hideLogoForSplash: Boolean = false,
     onLogoPositioned: (Rect) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var fabMenuExpanded by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val refreshState = rememberPullToRefreshState()
-    val scrimAlpha by animateFloatAsState(
-        targetValue = if (fabMenuExpanded) 0.32f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "fabMenuScrimAlpha",
-    )
-
-    LaunchedEffect(isActive) {
-        if (!isActive) fabMenuExpanded = false
-    }
-
-    BackHandler(enabled = isActive && fabMenuExpanded) {
-        fabMenuExpanded = false
-    }
 
     Scaffold(
         modifier = modifier
@@ -180,70 +153,6 @@ fun AccountsScreen(
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
                     ),
-                )
-            }
-        },
-        floatingActionButton = {
-            FloatingActionButtonMenu(
-                expanded = fabMenuExpanded,
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .padding(bottom = 78.dp),
-                button = {
-                    ToggleFloatingActionButton(
-                        checked = fabMenuExpanded,
-                        onCheckedChange = { fabMenuExpanded = it },
-                    ) {
-                        Icon(
-                            painter = painterResource(
-                                if (fabMenuExpanded) R.drawable.ic_close else R.drawable.ic_add,
-                            ),
-                            contentDescription = stringResource(
-                                if (fabMenuExpanded) R.string.close_menu else R.string.add_account,
-                            ),
-                        )
-                    }
-                },
-            ) {
-                FloatingActionButtonMenuItem(
-                    onClick = {
-                        fabMenuExpanded = false
-                        onScanQr()
-                    },
-                    text = { Text(stringResource(R.string.scan_qr)) },
-                    icon = { Icon(painterResource(R.drawable.ic_qr_code_scanner), contentDescription = null) },
-                )
-                FloatingActionButtonMenuItem(
-                    onClick = {
-                        fabMenuExpanded = false
-                        onPickImage()
-                    },
-                    text = { Text(stringResource(R.string.scan_from_image)) },
-                    icon = { Icon(painterResource(R.drawable.ic_photo_library), contentDescription = null) },
-                )
-                FloatingActionButtonMenuItem(
-                    onClick = {
-                        fabMenuExpanded = false
-                        onPasteUri()
-                    },
-                    text = { Text(stringResource(R.string.paste_uri)) },
-                    icon = { Icon(painterResource(R.drawable.ic_link), contentDescription = null) },
-                )
-                FloatingActionButtonMenuItem(
-                    onClick = {
-                        fabMenuExpanded = false
-                        onManualEntry()
-                    },
-                    text = { Text(stringResource(R.string.manual_entry)) },
-                    icon = { Icon(painterResource(R.drawable.ic_keyboard), contentDescription = null) },
-                )
-                FloatingActionButtonMenuItem(
-                    onClick = {
-                        fabMenuExpanded = false
-                        onImportAccounts()
-                    },
-                    text = { Text(stringResource(R.string.import_accounts)) },
-                    icon = { Icon(painterResource(R.drawable.ic_download), contentDescription = null) },
                 )
             }
         },
@@ -466,15 +375,6 @@ fun AccountsScreen(
                         }
                     }
                 }
-            }
-            if (fabMenuExpanded || scrimAlpha > 0f) {
-                Scrim(
-                    contentDescription = stringResource(R.string.close_menu),
-                    modifier = Modifier.fillMaxSize(),
-                    onClick = { fabMenuExpanded = false },
-                    alpha = { scrimAlpha },
-                    color = MaterialTheme.colorScheme.scrim,
-                )
             }
         }
     }
