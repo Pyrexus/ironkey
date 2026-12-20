@@ -26,6 +26,7 @@ enum class SortMode {
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
+    val themeSeed: String = "dynamic",
     val biometricLockEnabled: Boolean = false,
     val hideCodesUntilTapped: Boolean = false,
     val showNextCode: Boolean = false,
@@ -42,6 +43,7 @@ class SettingsRepository(private val context: Context) {
                     prefs[KEY_THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
                         ?: ThemeMode.SYSTEM,
                 dynamicColor = prefs[KEY_DYNAMIC_COLOR] ?: true,
+                themeSeed = prefs[KEY_THEME_SEED] ?: "dynamic",
                 biometricLockEnabled = prefs[KEY_BIOMETRIC_LOCK] ?: false,
                 hideCodesUntilTapped = prefs[KEY_HIDE_CODES] ?: false,
                 showNextCode = prefs[KEY_NEXT_CODE] ?: false,
@@ -59,6 +61,13 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setDynamicColor(enabled: Boolean) {
         context.dataStore.edit { it[KEY_DYNAMIC_COLOR] = enabled }
+    }
+
+    suspend fun setThemeSeed(seed: String) {
+        context.dataStore.edit {
+            it[KEY_THEME_SEED] = seed
+            it[KEY_DYNAMIC_COLOR] = seed == "dynamic"
+        }
     }
 
     suspend fun setBiometricLock(enabled: Boolean) {
@@ -88,6 +97,7 @@ class SettingsRepository(private val context: Context) {
     private companion object {
         val KEY_THEME = stringPreferencesKey("theme_mode")
         val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val KEY_THEME_SEED = stringPreferencesKey("theme_seed")
         val KEY_BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock")
         val KEY_HIDE_CODES = booleanPreferencesKey("hide_codes")
         val KEY_NEXT_CODE = booleanPreferencesKey("show_next_code")

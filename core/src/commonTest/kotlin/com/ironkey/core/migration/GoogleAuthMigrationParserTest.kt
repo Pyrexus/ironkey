@@ -4,6 +4,7 @@ import com.ironkey.core.model.OtpAlgorithm
 import com.ironkey.core.model.OtpType
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class GoogleAuthMigrationParserTest {
     @Test
@@ -27,5 +28,36 @@ class GoogleAuthMigrationParserTest {
         assertEquals(OtpAlgorithm.SHA1, acc.algorithm)
         assertEquals(6, acc.digits)
         assertEquals(OtpType.TOTP, acc.type)
+    }
+
+    @Test
+    fun `reads multi QR batch metadata for sequential imports`() {
+        val first = GoogleAuthMigrationParser.decodeMigrationBatch(batchPayload(index = 0, label = "first"))
+        val second = GoogleAuthMigrationParser.decodeMigrationBatch(batchPayload(index = 1, label = "second"))
+
+        assertEquals(0, first.batchIndex)
+        assertEquals(1, second.batchIndex)
+        assertEquals(2, first.batchSize)
+        assertEquals(first.batchSize, second.batchSize)
+        assertEquals(73L, first.batchId)
+        assertEquals(first.batchId, second.batchId)
+        assertEquals("first", first.accounts.single().label)
+        assertEquals("second", second.accounts.single().label)
+    }
+
+    @Test
+    fun `rejects batch index outside declared batch size`() {
+        assertFailsWith<IllegalArgumentException> {
+            GoogleAuthMigrationParser.decodeMigrationBatch(batchPayload(index = 2, label = "invalid"))
+        }
+    }
+
+    private fun batchPayload(index: Int, label: String): ByteArray {
+        val entry = byteArrayOf(0x0A, 0x06) + "Hello!".encodeToByteArray() +
+            byteArrayOf(0x12, label.length.toByte()) + label.encodeToByteArray() +
+            byteArrayOf(0x1A, 0x07) + "Example".encodeToByteArray() +
+            byteArrayOf(0x20, 0x01, 0x28, 0x01, 0x30, 0x02)
+        return byteArrayOf(0x0A, entry.size.toByte()) + entry +
+            byteArrayOf(0x18, 0x02, 0x20, index.toByte(), 0x28, 0x49)
     }
 }

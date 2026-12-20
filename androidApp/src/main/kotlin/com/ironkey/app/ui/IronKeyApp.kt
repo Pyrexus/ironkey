@@ -11,16 +11,27 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,11 +41,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ironkey.app.R
 import com.ironkey.app.data.prefs.ThemeMode
@@ -42,15 +55,17 @@ import com.ironkey.app.ui.components.AccountActionsSheet
 import com.ironkey.app.ui.components.BackupPasswordDialog
 import com.ironkey.app.ui.components.DeleteConfirmDialog
 import com.ironkey.app.ui.components.EditAccountDialog
+import com.ironkey.app.ui.components.ImportAccountsDialog
 import com.ironkey.app.ui.components.ManualEntryDialog
 import com.ironkey.app.ui.components.PasteUriDialog
 import com.ironkey.app.ui.screens.AccountsScreen
 import com.ironkey.app.ui.screens.LockScreen
-import com.ironkey.app.ui.screens.OnboardingScreen
 import com.ironkey.app.ui.screens.QrScannerScreen
 import com.ironkey.app.ui.screens.SettingsScreen
 import com.ironkey.app.ui.screens.decodeQrFromBitmap
 import com.ironkey.app.ui.theme.IronKeyTheme
+import com.ironkey.core.migration.AuthenticatorImportParser
+import com.ironkey.core.migration.GoogleAuthMigrationParser
 import com.ironkey.core.model.OtpAccount
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -62,6 +77,7 @@ private enum class TopTab {
     SETTINGS,
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun IronKeyApp(
     onRequestBiometricUnlock: () -> Unit,
@@ -83,6 +99,33 @@ fun IronKeyApp(
     var pendingExportPassword by remember { mutableStateOf<CharArray?>(null) }
     var showExportPasswordDialog by remember { mutableStateOf(false) }
     var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
+    var showImportPreview by remember { mutableStateOf(false) }
+    var importCandidates by remember { mutableStateOf<List<OtpAccount>>(emptyList()) }
+    var importDuplicateKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var migrationParts by remember { mutableStateOf<Map<Int, List<OtpAccount>>>(emptyMap()) }
+    var migrationBatchSize by remember { mutableStateOf(0) }
+    var migrationBatchId by remember { mutableStateOf(0L) }
+    var migrationProgress by remember { mutableStateOf<String?>(null) }
+
+    fun stageAccounts(accounts: List<OtpAccount>) {
+        scope.launch {
+            runCatching { viewModel.duplicateImportKeys(accounts) }
+                .onSuccess { duplicates ->
+                    importCandidates = accounts
+                    importDuplicateKeys = duplicates
+                    showImportPreview = true
+                }
+                .onFailure { snackbarHostState.showSnackbar(it.message ?: "Unable to prepare import") }
+        }
+    }
+
+    fun stageImportText(contents: String) {
+        runCatching { AuthenticatorImportParser.parse(contents) }
+            .onSuccess(::stageAccounts)
+            .onFailure { error ->
+                scope.launch { snackbarHostState.showSnackbar(error.message ?: "Unsupported import file") }
+            }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { msg ->
@@ -112,7 +155,7 @@ fun IronKeyApp(
                 }
                 if (qrText != null) {
                     showScanner = false
-                    viewModel.onImportUri(qrText)
+                    stageImportText(qrText)
                 } else {
                     snackbarHostState.showSnackbar("No QR code found in selected image")
                 }
@@ -152,9 +195,29 @@ fun IronKeyApp(
         }
     }
 
+    val accountImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val contents = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    }.getOrNull()
+                }
+                if (contents != null) {
+                    stageImportText(contents)
+                } else {
+                    snackbarHostState.showSnackbar("Unable to read import file")
+                }
+            }
+        }
+    }
+
     IronKeyTheme(
         themeMode = state.settings.themeMode,
         dynamicColor = state.settings.dynamicColor,
+        themeSeed = state.settings.themeSeed,
     ) {
         val reduceMotion = remember {
             runCatching {
@@ -191,50 +254,58 @@ fun IronKeyApp(
             state.isLocked -> {
                 LockScreen(onUnlockClick = onRequestBiometricUnlock)
             }
-            !state.settings.onboardingCompleted -> {
-                OnboardingScreen(onFinish = viewModel::onCompleteOnboarding)
-            }
             showScanner -> {
                 QrScannerScreen(
                     onQrDetected = { raw ->
-                        showScanner = false
-                        viewModel.onImportUri(raw)
+                        if (raw.startsWith("otpauth-migration://", ignoreCase = true)) {
+                            runCatching { GoogleAuthMigrationParser.parseBatch(raw) }
+                                .onSuccess { batch ->
+                                    if (migrationBatchSize != batch.batchSize || migrationBatchId != batch.batchId) {
+                                        migrationParts = emptyMap()
+                                    }
+                                    migrationBatchSize = batch.batchSize
+                                    migrationBatchId = batch.batchId
+                                    val updated = migrationParts + (batch.batchIndex to batch.accounts)
+                                    migrationParts = updated
+                                    migrationProgress = "Google Authenticator export · " + updated.size +
+                                        " of " + batch.batchSize + " QR codes"
+                                    if (updated.size == batch.batchSize) {
+                                        showScanner = false
+                                        migrationProgress = null
+                                        migrationParts = emptyMap()
+                                        stageAccounts(updated.toSortedMap().values.flatten())
+                                    }
+                                }
+                                .onFailure { error ->
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            error.message ?: "Invalid migration QR",
+                                        )
+                                    }
+                                }
+                            migrationBatchSize > 0 && migrationParts.size >= migrationBatchSize
+                        } else {
+                            showScanner = false
+                            stageImportText(raw)
+                            true
+                        }
                     },
                     onPickImage = {
                         imagePicker.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                         )
                     },
-                    onBack = { showScanner = false },
+                    onBack = {
+                        showScanner = false
+                        migrationParts = emptyMap()
+                        migrationBatchSize = 0
+                        migrationProgress = null
+                    },
+                    progressText = migrationProgress,
                 )
             }
             else -> {
-                NavigationSuiteScaffold(
-                    navigationSuiteItems = {
-                        item(
-                            selected = currentTab == TopTab.ACCOUNTS,
-                            onClick = { currentTab = TopTab.ACCOUNTS },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_shield),
-                                    contentDescription = null,
-                                )
-                            },
-                            label = { Text(stringResource(R.string.nav_accounts)) },
-                        )
-                        item(
-                            selected = currentTab == TopTab.SETTINGS,
-                            onClick = { currentTab = TopTab.SETTINGS },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_settings),
-                                    contentDescription = null,
-                                )
-                            },
-                            label = { Text(stringResource(R.string.nav_settings)) },
-                        )
-                    },
-                ) {
+                Box(Modifier.fillMaxSize()) {
                     Scaffold(
                         snackbarHost = { SnackbarHost(snackbarHostState) },
                     ) { hostPadding ->
@@ -274,6 +345,15 @@ fun IronKeyApp(
                                         },
                                         onPasteUri = { showPasteDialog = true },
                                         onManualEntry = { showManualDialog = true },
+                                        onImportAccounts = {
+                                            accountImportLauncher.launch(
+                                                arrayOf(
+                                                    "application/json",
+                                                    "text/*",
+                                                    "application/octet-stream",
+                                                ),
+                                            )
+                                        },
                                     )
                                 }
                                 TopTab.SETTINGS -> {
@@ -281,6 +361,7 @@ fun IronKeyApp(
                                         settings = state.settings,
                                         onSetThemeMode = viewModel::onSetThemeMode,
                                         onSetDynamicColor = viewModel::onSetDynamicColor,
+                                        onSetThemeSeed = viewModel::onSetThemeSeed,
                                         onSetBiometricLock = viewModel::onSetBiometricLock,
                                         onSetHideCodes = viewModel::onSetHideCodes,
                                         onSetShowNextCode = viewModel::onSetShowNextCode,
@@ -290,11 +371,74 @@ fun IronKeyApp(
                                         onImportBackup = {
                                             openBackupLauncher.launch(arrayOf("*/*"))
                                         },
+                                        onImportAccounts = {
+                                            accountImportLauncher.launch(
+                                                arrayOf(
+                                                    "application/json",
+                                                    "text/*",
+                                                    "application/octet-stream",
+                                                ),
+                                            )
+                                        },
                                     )
                                 }
                             }
                         }
                     }
+
+                    HorizontalFloatingToolbar(
+                        expanded = true,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(bottom = 10.dp),
+                        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
+                        content = {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (currentTab == TopTab.ACCOUNTS) {
+                                    FilledTonalButton(
+                                        onClick = { currentTab = TopTab.ACCOUNTS },
+                                        modifier = Modifier.animateContentSize(),
+                                        shape = CircleShape,
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                    ) {
+                                        Icon(painterResource(R.drawable.ic_shield), null, Modifier.size(18.dp))
+                                        Text(stringResource(R.string.nav_accounts), Modifier.padding(start = 8.dp))
+                                    }
+                                } else {
+                                    TextButton(
+                                        onClick = { currentTab = TopTab.ACCOUNTS },
+                                        modifier = Modifier.animateContentSize(),
+                                    ) {
+                                        Icon(painterResource(R.drawable.ic_shield), null, Modifier.size(18.dp))
+                                        Text(stringResource(R.string.nav_accounts), Modifier.padding(start = 8.dp))
+                                    }
+                                }
+                                if (currentTab == TopTab.SETTINGS) {
+                                    FilledTonalButton(
+                                        onClick = { currentTab = TopTab.SETTINGS },
+                                        modifier = Modifier.animateContentSize(),
+                                        shape = CircleShape,
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                    ) {
+                                        Icon(painterResource(R.drawable.ic_settings), null, Modifier.size(18.dp))
+                                        Text(stringResource(R.string.nav_settings), Modifier.padding(start = 8.dp))
+                                    }
+                                } else {
+                                    TextButton(
+                                        onClick = { currentTab = TopTab.SETTINGS },
+                                        modifier = Modifier.animateContentSize(),
+                                    ) {
+                                        Icon(painterResource(R.drawable.ic_settings), null, Modifier.size(18.dp))
+                                        Text(stringResource(R.string.nav_settings), Modifier.padding(start = 8.dp))
+                                    }
+                                }
+                            }
+                        },
+                    )
                 }
             }
         }
@@ -314,7 +458,19 @@ fun IronKeyApp(
                 onDismiss = { showPasteDialog = false },
                 onConfirm = { uri ->
                     showPasteDialog = false
-                    viewModel.onImportUri(uri)
+                    stageImportText(uri)
+                },
+            )
+        }
+
+        if (showImportPreview) {
+            ImportAccountsDialog(
+                accounts = importCandidates,
+                duplicateKeys = importDuplicateKeys,
+                onDismiss = { showImportPreview = false },
+                onImport = { selected ->
+                    showImportPreview = false
+                    viewModel.onImportAccounts(selected)
                 },
             )
         }
@@ -426,6 +582,7 @@ private fun AccountsScreenPreview() {
             onPickImage = {},
             onPasteUri = {},
             onManualEntry = {},
+            onImportAccounts = {},
         )
     }
 }

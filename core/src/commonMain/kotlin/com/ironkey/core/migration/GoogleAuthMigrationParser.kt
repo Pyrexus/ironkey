@@ -12,7 +12,18 @@ import com.ironkey.core.uri.OtpAuthUriParser
  */
 object GoogleAuthMigrationParser {
 
+    data class Batch(
+        val accounts: List<OtpAccount>,
+        val batchIndex: Int,
+        val batchSize: Int,
+        val batchId: Long,
+    )
+
     fun parse(uri: String): List<OtpAccount> {
+        return parseBatch(uri).accounts
+    }
+
+    fun parseBatch(uri: String): Batch {
         val trimmed = uri.trim()
         require(trimmed.startsWith("otpauth-migration://", ignoreCase = true)) {
             "URI must start with otpauth-migration://"
@@ -33,27 +44,49 @@ object GoogleAuthMigrationParser {
             ?: throw IllegalArgumentException("Missing 'data' parameter in migration URI")
 
         val payloadBytes = decodeBase64(base64Data)
-        return decodeMigrationPayload(payloadBytes)
+        return decodeMigrationBatch(payloadBytes)
     }
 
     internal fun decodeMigrationPayload(bytes: ByteArray): List<OtpAccount> {
+        return decodeMigrationBatch(bytes).accounts
+    }
+
+    internal fun decodeMigrationBatch(bytes: ByteArray): Batch {
         val reader = ProtoReader(bytes)
         val accounts = mutableListOf<OtpAccount>()
+        var batchIndex = 0
+        var batchSize = 1
+        var batchId = 0L
 
         while (reader.hasRemaining()) {
             val tag = reader.readVarint()
             val fieldNumber = (tag ushr 3).toInt()
             val wireType = (tag and 0x07).toInt()
+            require(fieldNumber > 0) { "Invalid protobuf field number" }
             when (fieldNumber) {
                 1 -> {
                     require(wireType == 2) { "Expected length-delimited field for OtpParameters" }
                     val entryBytes = reader.readBytes()
                     accounts.add(decodeOtpParameters(entryBytes))
                 }
+                3 -> {
+                    require(wireType == 0) { "Expected varint for batch size" }
+                    batchSize = reader.readVarint().toInt()
+                }
+                4 -> {
+                    require(wireType == 0) { "Expected varint for batch index" }
+                    batchIndex = reader.readVarint().toInt()
+                }
+                5 -> {
+                    require(wireType == 0) { "Expected varint for batch ID" }
+                    batchId = reader.readVarint()
+                }
                 else -> reader.skipField(wireType)
             }
         }
-        return accounts
+        require(batchSize > 0) { "Migration batch size must be positive" }
+        require(batchIndex in 0 until batchSize) { "Migration batch index is out of range" }
+        return Batch(accounts, batchIndex, batchSize, batchId)
     }
 
     private fun decodeOtpParameters(bytes: ByteArray): OtpAccount {
@@ -70,25 +103,47 @@ object GoogleAuthMigrationParser {
             val tag = reader.readVarint()
             val fieldNumber = (tag ushr 3).toInt()
             val wireType = (tag and 0x07).toInt()
+            require(fieldNumber > 0) { "Invalid protobuf field number" }
 
             when (fieldNumber) {
-                1 -> secret = reader.readBytes()
-                2 -> name = reader.readBytes().decodeToString()
-                3 -> issuer = reader.readBytes().decodeToString()
-                4 -> algorithm = when (reader.readVarint().toInt()) {
-                    2 -> OtpAlgorithm.SHA256
-                    3 -> OtpAlgorithm.SHA512
-                    else -> OtpAlgorithm.SHA1
+                1 -> {
+                    require(wireType == 2) { "Expected bytes for secret" }
+                    secret = reader.readBytes()
                 }
-                5 -> digits = when (reader.readVarint().toInt()) {
-                    2 -> 8
-                    else -> 6
+                2 -> {
+                    require(wireType == 2) { "Expected bytes for account name" }
+                    name = reader.readBytes().decodeToString()
                 }
-                6 -> type = when (reader.readVarint().toInt()) {
-                    1 -> OtpType.HOTP
-                    else -> OtpType.TOTP
+                3 -> {
+                    require(wireType == 2) { "Expected bytes for issuer" }
+                    issuer = reader.readBytes().decodeToString()
                 }
-                7 -> counter = reader.readVarint()
+                4 -> {
+                    require(wireType == 0) { "Expected varint for algorithm" }
+                    algorithm = when (reader.readVarint().toInt()) {
+                        2 -> OtpAlgorithm.SHA256
+                        3 -> OtpAlgorithm.SHA512
+                        else -> OtpAlgorithm.SHA1
+                    }
+                }
+                5 -> {
+                    require(wireType == 0) { "Expected varint for digits" }
+                    digits = when (reader.readVarint().toInt()) {
+                        2 -> 8
+                        else -> 6
+                    }
+                }
+                6 -> {
+                    require(wireType == 0) { "Expected varint for OTP type" }
+                    type = when (reader.readVarint().toInt()) {
+                        1 -> OtpType.HOTP
+                        else -> OtpType.TOTP
+                    }
+                }
+                7 -> {
+                    require(wireType == 0) { "Expected varint for counter" }
+                    counter = reader.readVarint()
+                }
                 else -> reader.skipField(wireType)
             }
         }
@@ -123,6 +178,7 @@ object GoogleAuthMigrationParser {
             var shift = 0
             while (pos < data.size) {
                 val b = data[pos++].toInt() and 0xFF
+                if (shift == 63) require((b and 0x7E) == 0) { "Malformed varint" }
                 result = result or ((b and 0x7F).toLong() shl shift)
                 if ((b and 0x80) == 0) return result
                 shift += 7
@@ -132,8 +188,10 @@ object GoogleAuthMigrationParser {
         }
 
         fun readBytes(): ByteArray {
-            val length = readVarint().toInt()
-            require(length >= 0 && pos + length <= data.size) { "Invalid protobuf length: $length" }
+            val rawLength = readVarint()
+            require(rawLength in 0..Int.MAX_VALUE.toLong()) { "Invalid protobuf length: $rawLength" }
+            val length = rawLength.toInt()
+            require(length >= 0 && length <= data.size - pos) { "Invalid protobuf length: $length" }
             val out = data.copyOfRange(pos, pos + length)
             pos += length
             return out
@@ -142,15 +200,20 @@ object GoogleAuthMigrationParser {
         fun skipField(wireType: Int) {
             when (wireType) {
                 0 -> readVarint()
-                1 -> pos += 8
+                1 -> skipBytes(8)
                 2 -> {
-                    val len = readVarint().toInt()
-                    pos += len
+                    val rawLength = readVarint()
+                    require(rawLength in 0..Int.MAX_VALUE.toLong()) { "Invalid protobuf length: $rawLength" }
+                    skipBytes(rawLength.toInt())
                 }
-                5 -> pos += 4
+                5 -> skipBytes(4)
                 else -> throw IllegalArgumentException("Unsupported protobuf wire type: $wireType")
             }
-            require(pos <= data.size) { "Protobuf field out of bounds" }
+        }
+
+        private fun skipBytes(length: Int) {
+            require(length <= data.size - pos) { "Protobuf field out of bounds" }
+            pos += length
         }
     }
 

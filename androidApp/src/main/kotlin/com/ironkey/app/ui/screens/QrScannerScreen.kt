@@ -55,13 +55,16 @@ import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.ironkey.app.R
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QrScannerScreen(
-    onQrDetected: (String) -> Unit,
+    onQrDetected: (String) -> Boolean,
     onPickImage: () -> Unit,
     onBack: () -> Unit,
+    progressText: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -144,6 +147,7 @@ fun QrScannerScreen(
             CameraQrView(
                 onQrDetected = onQrDetected,
                 onPickImage = onPickImage,
+                progressText = progressText,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
@@ -154,13 +158,16 @@ fun QrScannerScreen(
 
 @Composable
 private fun CameraQrView(
-    onQrDetected: (String) -> Unit,
+    onQrDetected: (String) -> Boolean,
     onPickImage: () -> Unit,
+    progressText: String?,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val analyzerExecutor = remember { Executors.newSingleThreadExecutor() }
+    val lastResult = remember { AtomicReference<String?>(null) }
+    val lastResultAt = remember { AtomicLong(0L) }
     var detected by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
@@ -188,9 +195,13 @@ private fun CameraQrView(
                                 setAnalyzer(analyzerExecutor) { proxy ->
                                     if (!detected) {
                                         val text = decodeQrFromImageProxy(proxy)
-                                        if (text != null) {
-                                            detected = true
-                                            previewView.post { onQrDetected(text) }
+                                        val now = System.currentTimeMillis()
+                                        if (text != null &&
+                                            (text != lastResult.get() || now - lastResultAt.get() > 1_800L)
+                                        ) {
+                                            lastResult.set(text)
+                                            lastResultAt.set(now)
+                                            previewView.post { detected = onQrDetected(text) }
                                         }
                                     }
                                     proxy.close()
@@ -229,6 +240,14 @@ private fun CameraQrView(
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                 )
+                if (!progressText.isNullOrBlank()) {
+                    Text(
+                        text = progressText,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                    )
+                }
                 OutlinedButton(onClick = onPickImage) {
                     Text(stringResource(R.string.pick_image))
                 }

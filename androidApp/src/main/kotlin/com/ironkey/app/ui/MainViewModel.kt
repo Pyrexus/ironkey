@@ -186,6 +186,22 @@ class MainViewModel(
         }
     }
 
+    fun onImportAccounts(accounts: List<OtpAccount>) {
+        viewModelScope.launch {
+            runCatching { accountRepository.importAccounts(accounts) }
+                .onSuccess { summary ->
+                    _events.tryEmit(
+                        "Imported " + summary.imported + " account(s), skipped " +
+                            summary.skippedDuplicates + " duplicate(s)",
+                    )
+                }
+                .onFailure { _events.tryEmit(it.message ?: "Import failed") }
+        }
+    }
+
+    suspend fun duplicateImportKeys(accounts: List<OtpAccount>): Set<String> =
+        accountRepository.duplicateIdentityKeys(accounts)
+
     fun onUpdateAccount(account: OtpAccount) {
         viewModelScope.launch {
             accountRepository.updateAccount(account)
@@ -203,7 +219,14 @@ class MainViewModel(
     }
 
     fun onSetDynamicColor(enabled: Boolean) {
-        viewModelScope.launch { settingsRepository.setDynamicColor(enabled) }
+        viewModelScope.launch {
+            settingsRepository.setDynamicColor(enabled)
+            settingsRepository.setThemeSeed(if (enabled) "dynamic" else "blue")
+        }
+    }
+
+    fun onSetThemeSeed(seed: String) {
+        viewModelScope.launch { settingsRepository.setThemeSeed(seed) }
     }
 
     fun onSetBiometricLock(enabled: Boolean) {

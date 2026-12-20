@@ -12,12 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -29,6 +32,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -44,6 +48,7 @@ fun SettingsScreen(
     settings: AppSettings,
     onSetThemeMode: (ThemeMode) -> Unit,
     onSetDynamicColor: (Boolean) -> Unit,
+    onSetThemeSeed: (String) -> Unit,
     onSetBiometricLock: (Boolean) -> Unit,
     onSetHideCodes: (Boolean) -> Unit,
     onSetShowNextCode: (Boolean) -> Unit,
@@ -51,9 +56,11 @@ fun SettingsScreen(
     onSetSortMode: (SortMode) -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
+    onImportAccounts: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val cardListItemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
 
     Scaffold(
         modifier = modifier
@@ -79,7 +86,7 @@ fun SettingsScreen(
                 start = 16.dp,
                 end = 16.dp,
                 top = innerPadding.calculateTopPadding() + 8.dp,
-                bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                bottom = innerPadding.calculateBottomPadding() + 120.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -87,27 +94,28 @@ fun SettingsScreen(
                 ElevatedCard(
                     shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.elevatedCardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     ),
                 ) {
                     ListItem(
+                        colors = cardListItemColors,
                         headlineContent = {
                             Text(
                                 text = stringResource(R.string.settings_offline_badge_title),
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                         },
                         supportingContent = {
                             Text(
                                 text = stringResource(R.string.settings_offline_badge_body),
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         },
                         leadingContent = {
                             Icon(
                                 painter = painterResource(R.drawable.ic_shield),
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                tint = MaterialTheme.colorScheme.primary,
                             )
                         },
                     )
@@ -148,15 +156,42 @@ fun SettingsScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         ListItem(
+                            colors = cardListItemColors,
                             headlineContent = { Text(stringResource(R.string.settings_dynamic_color)) },
                             supportingContent = { Text(stringResource(R.string.settings_dynamic_color_sub)) },
                             trailingContent = {
                                 Switch(
-                                    checked = settings.dynamicColor,
+                                    checked = settings.themeSeed == "dynamic",
                                     onCheckedChange = onSetDynamicColor,
                                 )
                             },
                         )
+                        Text(
+                            text = stringResource(R.string.settings_theme_color),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
+                        )
+                        val palettes = listOf(
+                            "dynamic" to R.string.theme_dynamic,
+                            "blue" to R.string.theme_blue,
+                            "violet" to R.string.theme_violet,
+                            "jade" to R.string.theme_jade,
+                            "amber" to R.string.theme_amber,
+                            "rose" to R.string.theme_rose,
+                            "teal" to R.string.theme_teal,
+                        )
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(palettes, key = { it.first }) { (seed, label) ->
+                                FilterChip(
+                                    selected = settings.themeSeed == seed,
+                                    onClick = { onSetThemeSeed(seed) },
+                                    label = { Text(stringResource(label)) },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -171,6 +206,7 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.padding(vertical = 4.dp)) {
                         ListItem(
+                            colors = cardListItemColors,
                             headlineContent = { Text(stringResource(R.string.settings_biometric_lock)) },
                             supportingContent = { Text(stringResource(R.string.settings_biometric_lock_sub)) },
                             trailingContent = {
@@ -181,6 +217,7 @@ fun SettingsScreen(
                             },
                         )
                         ListItem(
+                            colors = cardListItemColors,
                             headlineContent = { Text(stringResource(R.string.settings_hide_codes)) },
                             supportingContent = { Text(stringResource(R.string.settings_hide_codes_sub)) },
                             trailingContent = {
@@ -191,6 +228,7 @@ fun SettingsScreen(
                             },
                         )
                         ListItem(
+                            colors = cardListItemColors,
                             headlineContent = { Text(stringResource(R.string.settings_next_code)) },
                             supportingContent = { Text(stringResource(R.string.settings_next_code_sub)) },
                             trailingContent = {
@@ -249,11 +287,19 @@ fun SettingsScreen(
                 ) {
                     Column {
                         ListItem(
+                            colors = cardListItemColors,
+                            headlineContent = { Text(stringResource(R.string.settings_import_accounts)) },
+                            supportingContent = { Text(stringResource(R.string.settings_import_accounts_sub)) },
+                            modifier = Modifier.clickable(onClick = onImportAccounts),
+                        )
+                        ListItem(
+                            colors = cardListItemColors,
                             headlineContent = { Text(stringResource(R.string.settings_export_backup)) },
                             supportingContent = { Text(stringResource(R.string.settings_export_backup_sub)) },
                             modifier = Modifier.clickable(onClick = onExportBackup),
                         )
                         ListItem(
+                            colors = cardListItemColors,
                             headlineContent = { Text(stringResource(R.string.settings_import_backup)) },
                             supportingContent = { Text(stringResource(R.string.settings_import_backup_sub)) },
                             modifier = Modifier.clickable(onClick = onImportBackup),

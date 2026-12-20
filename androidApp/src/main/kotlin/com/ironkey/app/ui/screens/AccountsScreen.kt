@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
@@ -41,7 +43,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ironkey.app.R
 import com.ironkey.app.ui.AccountUiItem
 import com.ironkey.app.ui.MainUiState
@@ -60,6 +64,7 @@ fun AccountsScreen(
     onPickImage: () -> Unit,
     onPasteUri: () -> Unit,
     onManualEntry: () -> Unit,
+    onImportAccounts: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -72,10 +77,22 @@ fun AccountsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
+                    Column(modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.displaySmall.copy(
+                                fontSize = 38.sp,
+                                lineHeight = 42.sp,
+                                letterSpacing = (-1.3).sp,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                        )
+                        Text(
+                            text = stringResource(R.string.accounts_header_subtitle),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 },
                 scrollBehavior = scrollBehavior,
             )
@@ -83,6 +100,7 @@ fun AccountsScreen(
         floatingActionButton = {
             FloatingActionButtonMenu(
                 expanded = fabMenuExpanded,
+                modifier = Modifier.padding(bottom = 76.dp),
                 button = {
                     ToggleFloatingActionButton(
                         checked = fabMenuExpanded,
@@ -130,6 +148,14 @@ fun AccountsScreen(
                     },
                     text = { Text(stringResource(R.string.manual_entry)) },
                     icon = { Icon(painterResource(R.drawable.ic_keyboard), contentDescription = null) },
+                )
+                FloatingActionButtonMenuItem(
+                    onClick = {
+                        fabMenuExpanded = false
+                        onImportAccounts()
+                    },
+                    text = { Text(stringResource(R.string.import_accounts)) },
+                    icon = { Icon(painterResource(R.drawable.ic_download), contentDescription = null) },
                 )
             }
         },
@@ -238,7 +264,8 @@ fun AccountsScreen(
                     }
                 }
                 else -> {
-                    LazyColumn(
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 360.dp),
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             start = 16.dp,
@@ -246,6 +273,7 @@ fun AccountsScreen(
                             top = 8.dp,
                             bottom = innerPadding.calculateBottomPadding() + 96.dp,
                         ),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(
