@@ -168,10 +168,11 @@ fun AccountsScreen(
                 )
             }
         },
-    ) { _ ->
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(innerPadding)
                 .background(MaterialTheme.colorScheme.background),
         ) {
             // Compact M3 Expressive header directly under the status bar — zero empty gap above IronKey

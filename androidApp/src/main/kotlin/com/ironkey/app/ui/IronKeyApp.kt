@@ -344,8 +344,12 @@ fun IronKeyApp(
                                     .padding(bottom = if (showNavPill) 76.dp else 12.dp),
                             )
                         },
-                    ) { _ ->
-                        Box(modifier = Modifier.fillMaxSize()) {
+                    ) { hostPadding ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(hostPadding),
+                        ) {
                             HorizontalPager(
                                 state = pagerState,
                                 userScrollEnabled = settingsDestination == null,
