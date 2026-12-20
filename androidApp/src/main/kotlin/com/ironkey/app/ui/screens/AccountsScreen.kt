@@ -126,7 +126,7 @@ fun AccountsScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Surface(
-                modifier = Modifier.padding(horizontal = 12.dp, top = 4.dp),
+                modifier = Modifier.padding(start = 12.dp, top = 4.dp, end = 12.dp),
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
@@ -258,7 +258,7 @@ fun AccountsScreen(
                     .consumeWindowInsets(innerPadding)
                     .imePadding()
                     .background(MaterialTheme.colorScheme.background),
-                ) {
+            ) {
                 AccountsSearchField(
                     query = state.searchQuery,
                     onQueryChange = onSearchChange,
@@ -318,145 +318,153 @@ fun AccountsScreen(
                         )
                     },
                 ) {
-                when {
-                    state.isLoading -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .navigationBarsPadding(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            LoadingIndicator()
+                    when {
+                        state.isLoading -> {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .navigationBarsPadding(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                LoadingIndicator()
+                            }
                         }
-                    }
-                    state.accounts.isEmpty() -> {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .navigationBarsPadding(),
-                            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 128.dp),
-                        ) {
-                            item(key = "empty-vault", contentType = "empty-vault") {
-                            Column(
-                                modifier = Modifier.fillParentMaxSize(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
+                        state.accounts.isEmpty() -> {
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .navigationBarsPadding(),
+                                contentPadding = PaddingValues(
+                                    start = 24.dp,
+                                    end = 24.dp,
+                                    top = 16.dp,
+                                    bottom = 128.dp,
+                                ),
                                 verticalArrangement = Arrangement.Center,
                             ) {
-                                IronKeyLogoMark(size = 68.dp)
-                                Spacer(modifier = Modifier.height(18.dp))
-                                Text(
-                                    text = stringResource(R.string.accounts_empty_title),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    textAlign = TextAlign.Center,
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = stringResource(R.string.accounts_empty_body),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                )
-                                Spacer(modifier = Modifier.height(20.dp))
-                                Surface(
-                                    shape = MaterialTheme.shapes.extraLarge,
-                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    FlowRow(
-                                        modifier = Modifier.padding(16.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                item(key = "empty-vault", contentType = "empty-vault") {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
-                                        AssistChip(
-                                            onClick = onScanQr,
-                                            modifier = Modifier.heightIn(min = 48.dp),
-                                            label = { Text(stringResource(R.string.scan_qr)) },
-                                            leadingIcon = {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.ic_qr_code_scanner),
-                                                    contentDescription = null,
-                                                )
-                                            },
+                                        IronKeyLogoMark(size = 68.dp)
+                                        Spacer(modifier = Modifier.height(18.dp))
+                                        Text(
+                                            text = stringResource(R.string.accounts_empty_title),
+                                            style = MaterialTheme.typography.headlineSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            textAlign = TextAlign.Center,
                                         )
-                                        AssistChip(
-                                            onClick = onPickImage,
-                                            modifier = Modifier.heightIn(min = 48.dp),
-                                            label = { Text(stringResource(R.string.scan_from_image)) },
-                                            leadingIcon = {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.ic_photo_library),
-                                                    contentDescription = null,
-                                                )
-                                            },
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Text(
+                                            text = stringResource(R.string.accounts_empty_body),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center,
                                         )
-                                        AssistChip(
-                                            onClick = onPasteUri,
-                                            modifier = Modifier.heightIn(min = 48.dp),
-                                            label = { Text(stringResource(R.string.paste_uri)) },
-                                            leadingIcon = {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.ic_link),
-                                                    contentDescription = null,
+                                        Spacer(modifier = Modifier.height(20.dp))
+                                        Surface(
+                                            shape = MaterialTheme.shapes.extraLarge,
+                                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            FlowRow(
+                                                modifier = Modifier.padding(16.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                            ) {
+                                                AssistChip(
+                                                    onClick = onScanQr,
+                                                    modifier = Modifier.heightIn(min = 48.dp),
+                                                    label = { Text(stringResource(R.string.scan_qr)) },
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            painter = painterResource(
+                                                                R.drawable.ic_qr_code_scanner,
+                                                            ),
+                                                            contentDescription = null,
+                                                        )
+                                                    },
                                                 )
-                                            },
-                                        )
-                                        AssistChip(
-                                            onClick = onManualEntry,
-                                            modifier = Modifier.heightIn(min = 48.dp),
-                                            label = { Text(stringResource(R.string.manual_entry)) },
-                                            leadingIcon = {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.ic_keyboard),
-                                                    contentDescription = null,
+                                                AssistChip(
+                                                    onClick = onPickImage,
+                                                    modifier = Modifier.heightIn(min = 48.dp),
+                                                    label = { Text(stringResource(R.string.scan_from_image)) },
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            painter = painterResource(R.drawable.ic_photo_library),
+                                                            contentDescription = null,
+                                                        )
+                                                    },
                                                 )
-                                            },
-                                        )
-                                        AssistChip(
-                                            onClick = onImportAccounts,
-                                            label = { Text(stringResource(R.string.import_accounts)) },
-                                            leadingIcon = {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.ic_download),
-                                                    contentDescription = null,
+                                                AssistChip(
+                                                    onClick = onPasteUri,
+                                                    modifier = Modifier.heightIn(min = 48.dp),
+                                                    label = { Text(stringResource(R.string.paste_uri)) },
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            painter = painterResource(R.drawable.ic_link),
+                                                            contentDescription = null,
+                                                        )
+                                                    },
                                                 )
-                                            },
-                                        )
+                                                AssistChip(
+                                                    onClick = onManualEntry,
+                                                    modifier = Modifier.heightIn(min = 48.dp),
+                                                    label = { Text(stringResource(R.string.manual_entry)) },
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            painter = painterResource(R.drawable.ic_keyboard),
+                                                            contentDescription = null,
+                                                        )
+                                                    },
+                                                )
+                                                AssistChip(
+                                                    onClick = onImportAccounts,
+                                                    modifier = Modifier.heightIn(min = 48.dp),
+                                                    label = { Text(stringResource(R.string.import_accounts)) },
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            painter = painterResource(R.drawable.ic_download),
+                                                            contentDescription = null,
+                                                        )
+                                                    },
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
+                        }
+                        else -> {
+                            LazyVerticalGrid(
+                                columns = GridCells.Adaptive(minSize = 360.dp),
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 6.dp,
+                                    bottom = 164.dp,
+                                ),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                items(
+                                    items = state.accounts,
+                                    key = { it.account.id },
+                                    contentType = { "otp_account" },
+                                ) { item ->
+                                    AccountCard(
+                                        item = item,
+                                        onTap = { onTapAccount(item) },
+                                        onLongPress = { onLongPressAccount(item) },
+                                        onIncrementHotp = { onIncrementHotp(item.account.id) },
+                                    )
+                                }
                             }
                         }
                     }
-                    else -> {
-                        LazyVerticalGrid(
-                            columns = GridCells.Adaptive(minSize = 360.dp),
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = 6.dp,
-                                bottom = 164.dp,
-                            ),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            items(
-                                items = state.accounts,
-                                key = { it.account.id },
-                                contentType = { "otp_account" },
-                            ) { item ->
-                                AccountCard(
-                                    item = item,
-                                    onTap = { onTapAccount(item) },
-                                    onLongPress = { onLongPressAccount(item) },
-                                    onIncrementHotp = { onIncrementHotp(item.account.id) },
-                                )
-                            }
-                        }
-                    }
-                }
                 }
             }
             if (fabMenuExpanded || scrimAlpha > 0f) {
