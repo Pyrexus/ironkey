@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ironkey.app.R
 import com.ironkey.app.data.prefs.AppSettings
@@ -149,8 +150,14 @@ fun SettingsScreen(
                                     selected = settings.themeMode == mode,
                                     onClick = { onSetThemeMode(mode) },
                                     shape = SegmentedButtonDefaults.itemShape(idx, modes.size),
+                                    icon = {},
                                 ) {
-                                    Text(stringResource(labelRes), maxLines = 1)
+                                    Text(
+                                        text = stringResource(labelRes),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
                             }
                         }

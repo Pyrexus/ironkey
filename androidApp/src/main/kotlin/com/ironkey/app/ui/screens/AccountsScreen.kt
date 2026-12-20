@@ -23,13 +23,13 @@ import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -67,7 +67,7 @@ fun AccountsScreen(
     onImportAccounts: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var fabMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -75,32 +75,37 @@ fun AccountsScreen(
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
+            LargeTopAppBar(
+                expandedHeight = 132.dp,
                 title = {
-                    Column(modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = stringResource(R.string.app_name),
                             style = MaterialTheme.typography.displaySmall.copy(
-                                fontSize = 38.sp,
+                                fontSize = 36.sp,
                                 lineHeight = 42.sp,
-                                letterSpacing = (-1.3).sp,
+                                letterSpacing = (-1.1).sp,
                                 fontWeight = FontWeight.Bold,
                             ),
                         )
                         Text(
                             text = stringResource(R.string.accounts_header_subtitle),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
                 scrollBehavior = scrollBehavior,
             )
         },
         floatingActionButton = {
             FloatingActionButtonMenu(
                 expanded = fabMenuExpanded,
-                modifier = Modifier.padding(bottom = 76.dp),
+                modifier = Modifier.padding(bottom = 84.dp),
                 button = {
                     ToggleFloatingActionButton(
                         checked = fabMenuExpanded,
@@ -271,7 +276,7 @@ fun AccountsScreen(
                             start = 16.dp,
                             end = 16.dp,
                             top = 8.dp,
-                            bottom = innerPadding.calculateBottomPadding() + 96.dp,
+                            bottom = innerPadding.calculateBottomPadding() + 148.dp,
                         ),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
