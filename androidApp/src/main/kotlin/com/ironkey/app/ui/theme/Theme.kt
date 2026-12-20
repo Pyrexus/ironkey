@@ -293,69 +293,72 @@ private fun ColorScheme.animated(): ColorScheme {
     )
 }
 
+private val SeedPalettes: Map<String, PaletteColors> = mapOf(
+    "violet" to PaletteColors(
+        lightPrimary = Color(0xFF6750A4),
+        lightOnPrimary = Color(0xFFFFFFFF),
+        lightContainer = Color(0xFFEADDFF),
+        lightOnContainer = Color(0xFF21005D),
+        darkPrimary = Color(0xFFD0BCFF),
+        darkOnPrimary = Color(0xFF381E72),
+        darkContainer = Color(0xFF563E82),
+        darkOnContainer = Color(0xFFF3EDFF),
+    ),
+    "jade" to PaletteColors(
+        lightPrimary = Color(0xFF006B56),
+        lightOnPrimary = Color(0xFFFFFFFF),
+        lightContainer = Color(0xFFC1F0DF),
+        lightOnContainer = Color(0xFF002117),
+        darkPrimary = Color(0xFF75DDBE),
+        darkOnPrimary = Color(0xFF00382B),
+        darkContainer = Color(0xFF00513F),
+        darkOnContainer = Color(0xFFB2F0D7),
+    ),
+    "amber" to PaletteColors(
+        lightPrimary = Color(0xFF725B00),
+        lightOnPrimary = Color(0xFFFFFFFF),
+        lightContainer = Color(0xFFF4E1A1),
+        lightOnContainer = Color(0xFF251A00),
+        darkPrimary = Color(0xFFE9C64A),
+        darkOnPrimary = Color(0xFF3D2F00),
+        darkContainer = Color(0xFF5B4700),
+        darkOnContainer = Color(0xFFF4D66C),
+    ),
+    "rose" to PaletteColors(
+        lightPrimary = Color(0xFF9B4054),
+        lightOnPrimary = Color(0xFFFFFFFF),
+        lightContainer = Color(0xFFFFD9DF),
+        lightOnContainer = Color(0xFF400014),
+        darkPrimary = Color(0xFFFFB2BF),
+        darkOnPrimary = Color(0xFF5C162A),
+        darkContainer = Color(0xFF7D2B40),
+        darkOnContainer = Color(0xFFFFD9DF),
+    ),
+    "teal" to PaletteColors(
+        lightPrimary = Color(0xFF006874),
+        lightOnPrimary = Color(0xFFFFFFFF),
+        lightContainer = Color(0xFF9EEFFD),
+        lightOnContainer = Color(0xFF001F24),
+        darkPrimary = Color(0xFF4DD8E7),
+        darkOnPrimary = Color(0xFF00363C),
+        darkContainer = Color(0xFF00515B),
+        darkOnContainer = Color(0xFFA8EFF5),
+    ),
+)
+
+private val DefaultPalette = PaletteColors(
+    lightPrimary = Color(0xFF1A56DB),
+    lightOnPrimary = Color(0xFFFFFFFF),
+    lightContainer = Color(0xFFDCE5FF),
+    lightOnContainer = Color(0xFF001947),
+    darkPrimary = Color(0xFFB4C5FF),
+    darkOnPrimary = Color(0xFF002D6F),
+    darkContainer = Color(0xFF00429C),
+    darkOnContainer = Color(0xFFDCE5FF),
+)
+
 internal fun seededColorScheme(dark: Boolean, seed: String): ColorScheme {
-    val colors = when (seed) {
-        "violet" -> PaletteColors(
-            lightPrimary = Color(0xFF6750A4),
-            lightOnPrimary = Color(0xFFFFFFFF),
-            lightContainer = Color(0xFFEADDFF),
-            lightOnContainer = Color(0xFF21005D),
-            darkPrimary = Color(0xFFD0BCFF),
-            darkOnPrimary = Color(0xFF381E72),
-            darkContainer = Color(0xFF563E82),
-            darkOnContainer = Color(0xFFF3EDFF),
-        )
-        "jade" -> PaletteColors(
-            lightPrimary = Color(0xFF006B56),
-            lightOnPrimary = Color(0xFFFFFFFF),
-            lightContainer = Color(0xFFC1F0DF),
-            lightOnContainer = Color(0xFF002117),
-            darkPrimary = Color(0xFF75DDBE),
-            darkOnPrimary = Color(0xFF00382B),
-            darkContainer = Color(0xFF00513F),
-            darkOnContainer = Color(0xFFB2F0D7),
-        )
-        "amber" -> PaletteColors(
-            lightPrimary = Color(0xFF725B00),
-            lightOnPrimary = Color(0xFFFFFFFF),
-            lightContainer = Color(0xFFF4E1A1),
-            lightOnContainer = Color(0xFF251A00),
-            darkPrimary = Color(0xFFE9C64A),
-            darkOnPrimary = Color(0xFF3D2F00),
-            darkContainer = Color(0xFF5B4700),
-            darkOnContainer = Color(0xFFF4D66C),
-        )
-        "rose" -> PaletteColors(
-            lightPrimary = Color(0xFF9B4054),
-            lightOnPrimary = Color(0xFFFFFFFF),
-            lightContainer = Color(0xFFFFD9DF),
-            lightOnContainer = Color(0xFF400014),
-            darkPrimary = Color(0xFFFFB2BF),
-            darkOnPrimary = Color(0xFF5C162A),
-            darkContainer = Color(0xFF7D2B40),
-            darkOnContainer = Color(0xFFFFD9DF),
-        )
-        "teal" -> PaletteColors(
-            lightPrimary = Color(0xFF006874),
-            lightOnPrimary = Color(0xFFFFFFFF),
-            lightContainer = Color(0xFF9EEFFD),
-            lightOnContainer = Color(0xFF001F24),
-            darkPrimary = Color(0xFF4DD8E7),
-            darkOnPrimary = Color(0xFF00363C),
-            darkContainer = Color(0xFF00515B),
-            darkOnContainer = Color(0xFFA8EFF5),
-        )
-        else -> PaletteColors(
-            lightPrimary = Color(0xFF1A56DB),
-            lightOnPrimary = Color(0xFFFFFFFF),
-            lightContainer = Color(0xFFDCE5FF),
-            lightOnContainer = Color(0xFF001947),
-            darkPrimary = Color(0xFFB4C5FF),
-            darkOnPrimary = Color(0xFF002D6F),
-            darkContainer = Color(0xFF00429C),
-            darkOnContainer = Color(0xFFDCE5FF),
-        )
-    }
+    val colors = SeedPalettes[seed] ?: DefaultPalette
     return if (dark) {
         DarkColorScheme.copy(
             primary = colors.darkPrimary,
