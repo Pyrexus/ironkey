@@ -180,7 +180,7 @@ fun AccountsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, top = 8.dp, bottom = 6.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp),
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 border = BorderStroke(
