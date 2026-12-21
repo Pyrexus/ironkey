@@ -12,11 +12,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,9 +29,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -41,9 +44,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -52,8 +52,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -618,7 +618,7 @@ private fun SecurityPrivacySubScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AppearanceSubScreen(
     settings: AppSettings,
@@ -629,6 +629,7 @@ private fun AppearanceSubScreen(
     onSetSortMode: (SortMode) -> Unit,
 ) {
     val itemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    val dynamicColorEnabled = settings.themeSeed == "dynamic"
     SubScreenFrame(title = stringResource(R.string.settings_appearance), onBack = onBack) {
         LazyColumn(
             modifier = Modifier
@@ -691,29 +692,21 @@ private fun AppearanceSubScreen(
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         val modes = ThemeMode.entries
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            modes.forEachIndexed { idx, mode ->
+                        AppearanceChoiceGroup(
+                            choices = modes.map { mode ->
                                 val labelRes = when (mode) {
                                     ThemeMode.SYSTEM -> R.string.theme_system
                                     ThemeMode.LIGHT -> R.string.theme_light
                                     ThemeMode.DARK -> R.string.theme_dark
                                     ThemeMode.AMOLED -> R.string.theme_amoled
                                 }
-                                SegmentedButton(
+                                AppearanceChoice(
+                                    label = stringResource(labelRes),
                                     selected = settings.themeMode == mode,
-                                    onClick = { onSetThemeMode(mode) },
-                                    shape = SegmentedButtonDefaults.itemShape(idx, modes.size),
-                                    icon = {},
-                                ) {
-                                    Text(
-                                        text = stringResource(labelRes),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
+                                    onSelect = { onSetThemeMode(mode) },
+                                )
+                            },
+                        )
                         Spacer(modifier = Modifier.height(10.dp))
                         GroupDivider()
                         ListItem(
@@ -740,18 +733,19 @@ private fun AppearanceSubScreen(
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Spacer(modifier = Modifier.height(12.dp))
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .alpha(if (dynamicColorEnabled) 0.4f else 1f),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            maxItemsInEachRow = 4,
                         ) {
                             ThemePaletteOptions.forEach { option ->
                                 PaletteSwatchItem(
                                     option = option,
-                                    selected = settings.themeSeed == option.seed,
+                                    selected = !dynamicColorEnabled && settings.themeSeed == option.seed,
+                                    enabled = !dynamicColorEnabled,
                                     onClick = { onSetThemeSeed(option.seed) },
-                                    modifier = Modifier.weight(1f),
                                 )
                             }
                         }
@@ -769,28 +763,65 @@ private fun AppearanceSubScreen(
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         val sortModes = SortMode.entries
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            sortModes.forEachIndexed { idx, mode ->
-                                SegmentedButton(
+                        AppearanceChoiceGroup(
+                            choices = sortModes.map { mode ->
+                                AppearanceChoice(
+                                    label = stringResource(
+                                        if (mode == SortMode.CUSTOM) {
+                                            R.string.settings_sort_custom
+                                        } else {
+                                            R.string.settings_sort_issuer
+                                        },
+                                    ),
                                     selected = settings.sortMode == mode,
-                                    onClick = { onSetSortMode(mode) },
-                                    shape = SegmentedButtonDefaults.itemShape(idx, sortModes.size),
-                                ) {
-                                    Text(
-                                        stringResource(
-                                            if (mode == SortMode.CUSTOM) {
-                                                R.string.settings_sort_custom
-                                            } else {
-                                                R.string.settings_sort_issuer
-                                            },
-                                        ),
-                                    )
-                                }
-                            }
-                        }
+                                    onSelect = { onSetSortMode(mode) },
+                                )
+                            },
+                        )
                     }
                 }
             }
+        }
+    }
+}
+
+private data class AppearanceChoice(
+    val label: String,
+    val selected: Boolean,
+    val onSelect: () -> Unit,
+)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AppearanceChoiceGroup(
+    choices: List<AppearanceChoice>,
+) {
+    ButtonGroup(
+        modifier = Modifier.fillMaxWidth(),
+        overflowIndicator = { menuState ->
+            ButtonGroupDefaults.OverflowIndicator(menuState)
+        },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        choices.forEach { choice ->
+            toggleableItem(
+                checked = choice.selected,
+                label = choice.label,
+                icon = if (choice.selected) {
+                    {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_check),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                } else {
+                    null
+                },
+                onCheckedChange = { checked ->
+                    if (checked) choice.onSelect()
+                },
+            )
         }
     }
 }
@@ -799,13 +830,14 @@ private fun AppearanceSubScreen(
 private fun PaletteSwatchItem(
     option: ThemePaletteOption,
     selected: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 6.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -814,11 +846,7 @@ private fun PaletteSwatchItem(
             modifier = Modifier
                 .size(46.dp)
                 .clip(CircleShape)
-                .background(
-                    brush = Brush.linearGradient(
-                        colors = listOf(option.swatchPrimary, option.swatchContainer),
-                    ),
-                )
+                .background(option.swatchPrimary)
                 .then(
                     if (selected) {
                         Modifier.border(

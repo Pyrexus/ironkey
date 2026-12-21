@@ -314,22 +314,21 @@ data class ThemePaletteOption(
     val seed: String,
     val labelRes: Int,
     val swatchPrimary: Color,
-    val swatchContainer: Color,
 )
 
 val ThemePaletteOptions: List<ThemePaletteOption> = listOf(
-    ThemePaletteOption("blue", R.string.theme_blue, Color(0xFF1A56DB), Color(0xFFDCE5FF)),
-    ThemePaletteOption("indigo", R.string.theme_indigo, Color(0xFF3B49C6), Color(0xFFDFE1FF)),
-    ThemePaletteOption("violet", R.string.theme_violet, Color(0xFF6750A4), Color(0xFFEADDFF)),
-    ThemePaletteOption("plum", R.string.theme_plum, Color(0xFF8A377D), Color(0xFFFFD7F2)),
-    ThemePaletteOption("rose", R.string.theme_rose, Color(0xFF9B4054), Color(0xFFFFD9DF)),
-    ThemePaletteOption("coral", R.string.theme_coral, Color(0xFFA93728), Color(0xFFFFDAD4)),
-    ThemePaletteOption("amber", R.string.theme_amber, Color(0xFF725B00), Color(0xFFF4E1A1)),
-    ThemePaletteOption("olive", R.string.theme_olive, Color(0xFF43651C), Color(0xFFC4EF94)),
-    ThemePaletteOption("jade", R.string.theme_jade, Color(0xFF006B56), Color(0xFFC1F0DF)),
-    ThemePaletteOption("teal", R.string.theme_teal, Color(0xFF006874), Color(0xFF9EEFFD)),
-    ThemePaletteOption("cyan", R.string.theme_cyan, Color(0xFF00628C), Color(0xFFC7E7FF)),
-    ThemePaletteOption("slate", R.string.theme_slate, Color(0xFF425B6B), Color(0xFFC9E6F7)),
+    ThemePaletteOption("blue", R.string.theme_blue, Color(0xFF1A56DB)),
+    ThemePaletteOption("indigo", R.string.theme_indigo, Color(0xFF3B49C6)),
+    ThemePaletteOption("violet", R.string.theme_violet, Color(0xFF6750A4)),
+    ThemePaletteOption("plum", R.string.theme_plum, Color(0xFF8A377D)),
+    ThemePaletteOption("rose", R.string.theme_rose, Color(0xFF9B4054)),
+    ThemePaletteOption("coral", R.string.theme_coral, Color(0xFFA93728)),
+    ThemePaletteOption("amber", R.string.theme_amber, Color(0xFF725B00)),
+    ThemePaletteOption("olive", R.string.theme_olive, Color(0xFF43651C)),
+    ThemePaletteOption("jade", R.string.theme_jade, Color(0xFF006B56)),
+    ThemePaletteOption("teal", R.string.theme_teal, Color(0xFF006874)),
+    ThemePaletteOption("cyan", R.string.theme_cyan, Color(0xFF00628C)),
+    ThemePaletteOption("slate", R.string.theme_slate, Color(0xFF425B6B)),
 )
 
 private val SeedPalettes: Map<String, PaletteColors> = mapOf(
