@@ -16,6 +16,15 @@ import androidx.camera.view.PreviewView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -37,10 +46,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -90,10 +99,12 @@ import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.ironkey.app.R
+import kotlinx.coroutines.delay
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
-import kotlinx.coroutines.delay
+
+private val ScannerSuccessGreen = Color(0xFF2EBD85)
 
 @Composable
 fun QrScannerScreen(
@@ -123,7 +134,7 @@ fun QrScannerScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.scrim),
+            .background(Color.Black),
     ) {
         if (!hasCameraPermission) {
             CameraPermissionPrompt(
@@ -183,7 +194,7 @@ private fun CameraPermissionPrompt(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Surface(
-                    shape = MaterialTheme.shapes.medium,
+                    shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.primaryContainer,
                     modifier = Modifier.size(56.dp),
                 ) {
@@ -199,8 +210,6 @@ private fun CameraPermissionPrompt(
                 Text(
                     text = stringResource(R.string.camera_permission_title),
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                 )
                 Text(
@@ -233,7 +242,6 @@ private fun CameraPermissionPrompt(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CameraQrScannerContent(
     onQrDetected: (String) -> QrScanOutcome,
@@ -255,14 +263,13 @@ private fun CameraQrScannerContent(
     var batchPulseCount by remember { mutableIntStateOf(0) }
 
     val checkmarkProgress = remember { Animatable(0f) }
-    val checkmarkAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
     LaunchedEffect(scanSucceeded) {
         if (scanSucceeded) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             checkmarkProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = checkmarkAnimationSpec,
+                animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing),
             )
             delay(260L)
             onSuccessAnimationFinished()
@@ -355,26 +362,27 @@ private fun CameraQrScannerContent(
         ) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = Color.Black.copy(alpha = 0.52f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
             ) {
                 IconButton(onClick = onBack) {
                     Icon(
                         painter = painterResource(R.drawable.ic_arrow_back),
                         contentDescription = stringResource(R.string.navigate_back),
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = Color.White,
                     )
                 }
             }
 
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = Color.Black.copy(alpha = 0.52f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
             ) {
                 Text(
                     text = stringResource(R.string.scanner_title),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = Color.White,
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
                 )
             }
@@ -394,15 +402,15 @@ private fun CameraQrScannerContent(
         ) {
             AnimatedVisibility(
                 visible = scanSucceeded,
-                enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleIn(
+                enter = fadeIn() + scaleIn(
                     initialScale = 0.85f,
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
                 ),
-                exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                exit = fadeOut(),
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.tertiary,
+                    color = ScannerSuccessGreen,
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
@@ -412,14 +420,14 @@ private fun CameraQrScannerContent(
                         Icon(
                             painter = painterResource(R.drawable.ic_check),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onTertiary,
+                            tint = Color.White,
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
                             text = stringResource(R.string.scanner_success),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onTertiary,
+                            color = Color.White,
                         )
                     }
                 }
@@ -427,8 +435,9 @@ private fun CameraQrScannerContent(
 
             if (!scanSucceeded) {
                 Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.Black.copy(alpha = 0.58f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
                 ) {
                     Column(
                         modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
@@ -438,7 +447,7 @@ private fun CameraQrScannerContent(
                         Text(
                             text = stringResource(R.string.scanner_hint),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Color.White.copy(alpha = 0.92f),
                             textAlign = TextAlign.Center,
                         )
                         if (!progressText.isNullOrBlank()) {
@@ -525,18 +534,35 @@ private fun CameraQrScannerContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ScannerViewfinderOverlay(
     scanSucceeded: Boolean,
     checkmarkProgress: Float,
     modifier: Modifier = Modifier,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    val frameCorner = MaterialTheme.shapes.extraLarge.topStart
+    val infinite = rememberInfiniteTransition(label = "scanner")
+    val scanLineFraction by infinite.animateFloat(
+        initialValue = 0.08f,
+        targetValue = 0.92f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "scanLine",
+    )
+    val bracketBreath by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "bracketBreath",
+    )
+
     val accentColor by animateColorAsState(
-        targetValue = if (scanSucceeded) colorScheme.tertiary else colorScheme.primary,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        targetValue = if (scanSucceeded) ScannerSuccessGreen else MaterialTheme.colorScheme.primary,
+        animationSpec = tween(durationMillis = 240),
         label = "scannerAccent",
     )
 
@@ -549,10 +575,10 @@ private fun ScannerViewfinderOverlay(
         val left = (size.width - frameSide) / 2f
         val top = (size.height - frameSide) / 2f - 28.dp.toPx()
         val rect = Rect(left, top, left + frameSide, top + frameSide)
-        val cornerRadius = frameCorner.toPx(rect.size, this)
+        val cornerRadius = 28.dp.toPx()
 
         // Dimmed scrim outside the viewfinder
-        drawRect(color = colorScheme.scrim.copy(alpha = 0.64f))
+        drawRect(color = Color.Black.copy(alpha = 0.64f))
 
         // Highlighted transparent rounded-square cutout
         drawRoundRect(
@@ -572,18 +598,19 @@ private fun ScannerViewfinderOverlay(
             style = Stroke(width = if (scanSucceeded) 3.dp.toPx() else 1.5.dp.toPx()),
         )
 
-        // Themed corner brackets
+        // Animated corner brackets
+        val insetOffset = if (scanSucceeded) 0f else (bracketBreath * 3.dp.toPx())
         drawCornerBrackets(
-            rect = rect,
+            rect = rect.inflate(insetOffset),
             cornerRadius = cornerRadius,
             color = accentColor,
             strokeWidth = 4.dp.toPx(),
             armLength = 26.dp.toPx(),
         )
 
-        // Scan guide while actively scanning
+        // Animated scan line while actively scanning
         if (!scanSucceeded) {
-            val lineY = rect.center.y
+            val lineY = rect.top + rect.height * scanLineFraction
             val horizontalPad = 14.dp.toPx()
             val beamHeight = 28.dp.toPx()
             drawRect(
@@ -604,7 +631,7 @@ private fun ScannerViewfinderOverlay(
                     colors = listOf(
                         Color.Transparent,
                         accentColor,
-                        colorScheme.primaryContainer,
+                        Color.White.copy(alpha = 0.9f),
                         accentColor,
                         Color.Transparent,
                     ),
@@ -619,7 +646,7 @@ private fun ScannerViewfinderOverlay(
         } else {
             // Success tint & animated checkmark inside viewfinder
             drawRoundRect(
-                color = colorScheme.tertiary.copy(alpha = 0.16f),
+                color = ScannerSuccessGreen.copy(alpha = 0.16f),
                 topLeft = rect.topLeft,
                 size = rect.size,
                 cornerRadius = CornerRadius(cornerRadius, cornerRadius),
@@ -628,8 +655,6 @@ private fun ScannerViewfinderOverlay(
                 center = rect.center,
                 radius = 36.dp.toPx(),
                 progress = checkmarkProgress,
-                containerColor = colorScheme.tertiary,
-                contentColor = colorScheme.onTertiary,
             )
         }
     }
@@ -683,12 +708,10 @@ private fun DrawScope.drawSuccessBadge(
     center: Offset,
     radius: Float,
     progress: Float,
-    containerColor: Color,
-    contentColor: Color,
 ) {
     val badgeScale = (0.6f + 0.4f * progress).coerceIn(0f, 1f)
     drawCircle(
-        color = containerColor,
+        color = ScannerSuccessGreen,
         radius = radius * badgeScale,
         center = center,
     )
@@ -704,14 +727,14 @@ private fun DrawScope.drawSuccessBadge(
             p1.x + (p2.x - p1.x) * firstSeg,
             p1.y + (p2.y - p1.y) * firstSeg,
         )
-        drawLine(color = contentColor, start = p1, end = mid, strokeWidth = stroke.width, cap = StrokeCap.Round)
+        drawLine(color = Color.White, start = p1, end = mid, strokeWidth = stroke.width, cap = StrokeCap.Round)
     }
     if (secondSeg > 0f) {
         val end = Offset(
             p2.x + (p3.x - p2.x) * secondSeg,
             p2.y + (p3.y - p2.y) * secondSeg,
         )
-        drawLine(color = contentColor, start = p2, end = end, strokeWidth = stroke.width, cap = StrokeCap.Round)
+        drawLine(color = Color.White, start = p2, end = end, strokeWidth = stroke.width, cap = StrokeCap.Round)
     }
 }
 

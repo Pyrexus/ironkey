@@ -5,12 +5,12 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.provider.Settings
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -20,10 +20,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Scrim
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -34,7 +33,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,13 +40,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Devices
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation3.runtime.NavEntry
-import androidx.navigation3.ui.NavDisplay
 import com.ironkey.app.R
+import com.ironkey.app.data.prefs.ThemeMode
 import com.ironkey.app.ui.components.AccountActionsSheet
-import com.ironkey.app.ui.components.AccountsActionMenu
 import com.ironkey.app.ui.components.BackupPasswordDialog
 import com.ironkey.app.ui.components.DeleteConfirmDialog
 import com.ironkey.app.ui.components.EditAccountDialog
@@ -61,6 +59,7 @@ import com.ironkey.app.ui.screens.AccountsScreen
 import com.ironkey.app.ui.screens.LockScreen
 import com.ironkey.app.ui.screens.QrScanOutcome
 import com.ironkey.app.ui.screens.QrScannerScreen
+import com.ironkey.app.ui.screens.SettingsDestination
 import com.ironkey.app.ui.screens.SettingsScreen
 import com.ironkey.app.ui.screens.decodeQrFromBitmap
 import com.ironkey.app.ui.theme.IronKeyTheme
@@ -72,12 +71,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
 
-private val backStackSaver = listSaver<List<AppDestination>, String>(
-    save = { stack -> stack.map { it.name } },
-    restore = { names -> names.map(AppDestination::valueOf) },
-)
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun IronKeyApp(
     onRequestBiometricUnlock: () -> Unit,
@@ -88,11 +81,8 @@ fun IronKeyApp(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var backStack by rememberSaveable(stateSaver = backStackSaver) {
-        mutableStateOf(listOf(AppDestination.ACCOUNTS))
-    }
-    val currentDestination = backStack.last()
-    var fabMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
+    var settingsDestination by rememberSaveable { mutableStateOf<SettingsDestination?>(null) }
     var showScanner by rememberSaveable { mutableStateOf(false) }
     var showManualDialog by rememberSaveable { mutableStateOf(false) }
     var showPasteDialog by rememberSaveable { mutableStateOf(false) }
@@ -115,12 +105,6 @@ fun IronKeyApp(
 
     var splashCompleted by rememberSaveable { mutableStateOf(false) }
     var headerLogoBounds by remember { mutableStateOf<Rect?>(null) }
-
-    LaunchedEffect(currentDestination, state.isLocked, showScanner) {
-        if (currentDestination != AppDestination.ACCOUNTS || state.isLocked || showScanner) {
-            fabMenuExpanded = false
-        }
-    }
 
     fun stageAccounts(accounts: List<OtpAccount>) {
         scope.launch {
@@ -151,6 +135,13 @@ fun IronKeyApp(
     LaunchedEffect(Unit) {
         viewModel.incomingImportUris.collect { rawUri ->
             stageImportText(rawUri)
+        }
+    }
+
+    // Clear active settings sub-screen if user returns to Accounts tab
+    LaunchedEffect(pagerState.currentPage) {
+        if (pagerState.currentPage == 0 && settingsDestination != null) {
+            settingsDestination = null
         }
     }
 
@@ -252,17 +243,6 @@ fun IronKeyApp(
         dynamicColor = state.settings.dynamicColor,
         themeSeed = state.settings.themeSeed,
     ) {
-        val fabScrimAlpha by animateFloatAsState(
-            targetValue = if (fabMenuExpanded) 0.32f else 0f,
-            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-            label = "fabMenuScrimAlpha",
-        )
-        BackHandler(
-            enabled = currentDestination == AppDestination.ACCOUNTS &&
-                !state.isLocked && !showScanner && fabMenuExpanded,
-        ) {
-            fabMenuExpanded = false
-        }
         val reduceMotion = remember {
             runCatching {
                 Settings.Global.getFloat(
@@ -352,26 +332,10 @@ fun IronKeyApp(
                     )
                 }
                 else -> {
-                    val showNavPill = currentDestination.settingsDestination == null
+                    val showNavPill = settingsDestination == null
 
                     Scaffold(
                         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                        floatingActionButton = {
-                            if (currentDestination == AppDestination.ACCOUNTS) {
-                                AccountsActionMenu(
-                                    expanded = fabMenuExpanded,
-                                    onExpandedChange = { fabMenuExpanded = it },
-                                    onScanQr = { showScanner = true },
-                                    onPickImage = launchGalleryPicker,
-                                    onPasteUri = { showPasteDialog = true },
-                                    onManualEntry = { showManualDialog = true },
-                                    onImportAccounts = launchFileImport,
-                                    modifier = Modifier
-                                        .navigationBarsPadding()
-                                        .padding(bottom = 78.dp),
-                                )
-                            }
-                        },
                         snackbarHost = {
                             SnackbarHost(
                                 hostState = snackbarHostState,
@@ -386,115 +350,90 @@ fun IronKeyApp(
                                 .fillMaxSize()
                                 .padding(hostPadding),
                         ) {
-                            NavDisplay(
-                                backStack = backStack,
-                                onBack = {
-                                    if (backStack.size > 1) backStack = backStack.dropLast(1)
-                                },
+                            HorizontalPager(
+                                state = pagerState,
+                                userScrollEnabled = settingsDestination == null,
                                 modifier = Modifier.fillMaxSize(),
-                            ) { destination ->
-                                NavEntry(destination) { route ->
-                                    when (route) {
-                                        AppDestination.ACCOUNTS -> {
-                                            val copiedMsg = if (state.settings.clipboardTimeoutSeconds > 0) {
-                                                stringResource(
-                                                    R.string.copied_code,
-                                                    state.settings.clipboardTimeoutSeconds,
-                                                )
-                                            } else {
-                                                stringResource(R.string.copied_code_no_clear)
-                                            }
-                                            AccountsScreen(
-                                                state = state,
-                                                onSearchChange = viewModel::onSearchQueryChange,
-                                                onGroupSelect = viewModel::onGroupSelected,
-                                                onTapAccount = { item ->
-                                                    viewModel.onCopyOrReveal(item, copiedMsg)
-                                                },
-                                                onLongPressAccount = { item ->
-                                                    actionTarget = item.account
-                                                },
-                                                onIncrementHotp = viewModel::onIncrementHotp,
-                                                onScanQr = { showScanner = true },
-                                                onPickImage = launchGalleryPicker,
-                                                onPasteUri = { showPasteDialog = true },
-                                                onManualEntry = { showManualDialog = true },
-                                                onImportAccounts = launchFileImport,
-                                                onRefresh = viewModel::onRefreshAccounts,
-                                                hideLogoForSplash = !splashCompleted && !reduceMotion,
-                                                onLogoPositioned = { rect ->
-                                                    if (rect.width > 0f) headerLogoBounds = rect
-                                                },
+                            ) { page ->
+                                when (page) {
+                                    0 -> {
+                                        val copiedMsg = if (state.settings.clipboardTimeoutSeconds > 0) {
+                                            stringResource(
+                                                R.string.copied_code,
+                                                state.settings.clipboardTimeoutSeconds,
                                             )
+                                        } else {
+                                            stringResource(R.string.copied_code_no_clear)
                                         }
-                                        else -> {
-                                            SettingsScreen(
-                                                settings = state.settings,
-                                                activeDestination = route.settingsDestination,
-                                                handleSystemBack = false,
-                                                onSelectDestination = { selected ->
-                                                    if (backStack.last() != route) return@SettingsScreen
-                                                    backStack = if (selected == null) {
-                                                        backStack.dropLast(1).ifEmpty {
-                                                            listOf(AppDestination.ACCOUNTS)
-                                                        }
-                                                    } else {
-                                                        backStack + AppDestination.entries.first {
-                                                            it.settingsDestination == selected
-                                                        }
-                                                    }
-                                                },
-                                                onSetThemeMode = viewModel::onSetThemeMode,
-                                                onSetDynamicColor = viewModel::onSetDynamicColor,
-                                                onSetThemeSeed = viewModel::onSetThemeSeed,
-                                                onSetBiometricLock = viewModel::onSetBiometricLock,
-                                                onSetBlockScreenshots = viewModel::onSetBlockScreenshots,
-                                                onSetHideCodes = viewModel::onSetHideCodes,
-                                                onSetShowNextCode = viewModel::onSetShowNextCode,
-                                                onSetClipboardTimeout = viewModel::onSetClipboardTimeout,
-                                                onSetSortMode = viewModel::onSetSortMode,
-                                                onExportBackup = { showExportPasswordDialog = true },
-                                                onImportBackup = { openBackupLauncher.launch(arrayOf("*/*")) },
-                                                onImportQr = { showScanner = true },
-                                                onImportQrImage = launchGalleryPicker,
-                                                onImportAccounts = launchFileImport,
-                                                onPasteUri = { showPasteDialog = true },
-                                            )
-                                        }
+                                        AccountsScreen(
+                                            state = state,
+                                            onSearchChange = viewModel::onSearchQueryChange,
+                                            onGroupSelect = viewModel::onGroupSelected,
+                                            onTapAccount = { item ->
+                                                viewModel.onCopyOrReveal(item, copiedMsg)
+                                            },
+                                            onLongPressAccount = { item ->
+                                                actionTarget = item.account
+                                            },
+                                            onIncrementHotp = viewModel::onIncrementHotp,
+                                            onScanQr = { showScanner = true },
+                                            onPickImage = launchGalleryPicker,
+                                            onPasteUri = { showPasteDialog = true },
+                                            onManualEntry = { showManualDialog = true },
+                                            onImportAccounts = launchFileImport,
+                                            hideLogoForSplash = !splashCompleted && !reduceMotion,
+                                            onLogoPositioned = { rect ->
+                                                if (rect.width > 0f) headerLogoBounds = rect
+                                            },
+                                        )
+                                    }
+                                    else -> {
+                                        SettingsScreen(
+                                            settings = state.settings,
+                                            activeDestination = settingsDestination,
+                                            onSelectDestination = { settingsDestination = it },
+                                            onSetThemeMode = viewModel::onSetThemeMode,
+                                            onSetDynamicColor = viewModel::onSetDynamicColor,
+                                            onSetThemeSeed = viewModel::onSetThemeSeed,
+                                            onSetBiometricLock = viewModel::onSetBiometricLock,
+                                            onSetBlockScreenshots = viewModel::onSetBlockScreenshots,
+                                            onSetHideCodes = viewModel::onSetHideCodes,
+                                            onSetShowNextCode = viewModel::onSetShowNextCode,
+                                            onSetClipboardTimeout = viewModel::onSetClipboardTimeout,
+                                            onSetSortMode = viewModel::onSetSortMode,
+                                            onExportBackup = { showExportPasswordDialog = true },
+                                            onImportBackup = { openBackupLauncher.launch(arrayOf("*/*")) },
+                                            onImportQr = { showScanner = true },
+                                            onImportQrImage = launchGalleryPicker,
+                                            onImportAccounts = launchFileImport,
+                                            onPasteUri = { showPasteDialog = true },
+                                        )
                                     }
                                 }
                             }
 
                             AnimatedVisibility(
                                 visible = showNavPill,
-                                enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                                    slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it / 2 },
-                                exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                                    slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it / 2 },
+                                enter = fadeIn() + slideInVertically { it / 2 },
+                                exit = fadeOut() + slideOutVertically { it / 2 },
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
                                     .navigationBarsPadding()
                                     .padding(bottom = 12.dp),
                             ) {
                                 GlidingNavPill(
-                                    selectedPage = if (currentDestination == AppDestination.ACCOUNTS) 0 else 1,
+                                    pagerState = pagerState,
                                     onSelectTab = { targetPage ->
-                                        backStack = if (targetPage == 0) {
-                                            listOf(AppDestination.ACCOUNTS)
-                                        } else {
-                                            listOf(AppDestination.ACCOUNTS, AppDestination.SETTINGS)
+                                        scope.launch {
+                                            pagerState.animateScrollToPage(
+                                                page = targetPage,
+                                                animationSpec = spring(
+                                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                                    stiffness = Spring.StiffnessMediumLow,
+                                                ),
+                                            )
                                         }
                                     },
-                                )
-                            }
-
-                            if (fabMenuExpanded || fabScrimAlpha > 0f) {
-                                Scrim(
-                                    contentDescription = stringResource(R.string.close_menu),
-                                    modifier = Modifier.fillMaxSize(),
-                                    onClick = { fabMenuExpanded = false },
-                                    alpha = { fabScrimAlpha },
-                                    color = MaterialTheme.colorScheme.scrim,
                                 )
                             }
                         }
@@ -606,5 +545,50 @@ fun IronKeyApp(
                 )
             }
         }
+    }
+}
+
+@Preview(name = "Phone Light", device = Devices.PHONE, showBackground = true)
+@Preview(name = "Phone Dark", device = Devices.PHONE, showBackground = true)
+@Preview(name = "Large Font", device = Devices.PHONE, fontScale = 1.6f, showBackground = true)
+@Preview(name = "Tablet", device = Devices.TABLET, showBackground = true)
+@Composable
+private fun AccountsScreenPreview() {
+    val sample = listOf(
+        AccountUiItem(
+            account = OtpAccount(
+                id = 1L,
+                issuer = "GitHub",
+                label = "octocat@github.com",
+                secretBase32 = "JBSWY3DPEHPK3PXP",
+                group = "Dev",
+                pinned = true,
+            ),
+            formattedCode = "482 910",
+            rawCode = "482910",
+            nextFormattedCode = "105 339",
+            remainingSeconds = 18,
+            progress = 0.6f,
+            isRevealed = true,
+        ),
+    )
+    IronKeyTheme(themeMode = ThemeMode.LIGHT, dynamicColor = false) {
+        AccountsScreen(
+            state = MainUiState(
+                accounts = sample,
+                groups = listOf("Dev", "Work"),
+                isLoading = false,
+            ),
+            onSearchChange = {},
+            onGroupSelect = {},
+            onTapAccount = {},
+            onLongPressAccount = {},
+            onIncrementHotp = {},
+            onScanQr = {},
+            onPickImage = {},
+            onPasteUri = {},
+            onManualEntry = {},
+            onImportAccounts = {},
+        )
     }
 }

@@ -33,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -59,14 +58,7 @@ fun ManualEntryDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.manual_entry),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
+        title = { Text(stringResource(R.string.manual_entry)) },
         text = {
             Column(
                 modifier = Modifier
@@ -190,14 +182,7 @@ fun PasteUriDialog(
     var uri by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.paste_uri),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
+        title = { Text(stringResource(R.string.paste_uri)) },
         text = {
             OutlinedTextField(
                 value = uri,
@@ -236,14 +221,7 @@ fun EditAccountDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.edit_account),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
+        title = { Text(stringResource(R.string.edit_account)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -306,8 +284,6 @@ fun AccountActionsSheet(
             Text(
                 text = account.issuer.ifBlank { account.label },
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             )
             ListItem(
@@ -316,9 +292,6 @@ fun AccountActionsSheet(
                         stringResource(
                             if (account.pinned) R.string.unpin_account else R.string.pin_account,
                         ),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 },
                 leadingContent = {
@@ -333,14 +306,7 @@ fun AccountActionsSheet(
                     },
             )
             ListItem(
-                headlineContent = {
-                    Text(
-                        text = stringResource(R.string.edit_account),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                },
+                headlineContent = { Text(stringResource(R.string.edit_account)) },
                 leadingContent = {
                     Icon(painter = painterResource(R.drawable.ic_edit), contentDescription = null)
                 },
@@ -356,8 +322,6 @@ fun AccountActionsSheet(
                 headlineContent = {
                     Text(
                         text = stringResource(R.string.delete_account),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.error,
                     )
                 },
@@ -388,21 +352,8 @@ fun DeleteConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.delete_confirm_title, account.issuer.ifBlank { account.label }),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
-        text = {
-            Text(
-                text = stringResource(R.string.delete_confirm_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
+        title = { Text(stringResource(R.string.delete_confirm_title, account.issuer.ifBlank { account.label })) },
+        text = { Text(stringResource(R.string.delete_confirm_body)) },
         confirmButton = {
             Button(
                 onClick = onConfirm,
@@ -431,14 +382,7 @@ fun BackupPasswordDialog(
     var password by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
+        title = { Text(title) },
         text = {
             Column {
                 OutlinedTextField(

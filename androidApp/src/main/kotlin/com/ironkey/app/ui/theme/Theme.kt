@@ -3,7 +3,9 @@ package com.ironkey.app.ui.theme
 import android.app.Activity
 import android.os.Build
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -19,16 +21,17 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.ironkey.app.R
 import com.ironkey.app.data.prefs.ThemeMode
-
-private val MaterialTypographyTokens = Typography()
 
 private val GoogleSansFlex = FontFamily(
     Font(
@@ -37,7 +40,7 @@ private val GoogleSansFlex = FontFamily(
         variationSettings = FontVariation.Settings(
             FontWeight.Normal,
             FontStyle.Normal,
-            FontVariation.opticalSizing(MaterialTypographyTokens.bodyMedium.fontSize),
+            FontVariation.opticalSizing(14.sp),
         ),
     ),
     Font(
@@ -46,7 +49,7 @@ private val GoogleSansFlex = FontFamily(
         variationSettings = FontVariation.Settings(
             FontWeight.Medium,
             FontStyle.Normal,
-            FontVariation.opticalSizing(MaterialTypographyTokens.bodyMedium.fontSize),
+            FontVariation.opticalSizing(14.sp),
         ),
     ),
     Font(
@@ -55,7 +58,7 @@ private val GoogleSansFlex = FontFamily(
         variationSettings = FontVariation.Settings(
             FontWeight.SemiBold,
             FontStyle.Normal,
-            FontVariation.opticalSizing(MaterialTypographyTokens.bodyMedium.fontSize),
+            FontVariation.opticalSizing(14.sp),
         ),
     ),
     Font(
@@ -64,7 +67,7 @@ private val GoogleSansFlex = FontFamily(
         variationSettings = FontVariation.Settings(
             FontWeight.Bold,
             FontStyle.Normal,
-            FontVariation.opticalSizing(MaterialTypographyTokens.bodyMedium.fontSize),
+            FontVariation.opticalSizing(14.sp),
         ),
     ),
 )
@@ -135,41 +138,81 @@ private fun ColorScheme.toAmoled(): ColorScheme = copy(
     surfaceContainerHighest = Color(0xFF23252C),
 )
 
-val IronKeyShapes = Shapes()
+val IronKeyShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
+)
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-val IronKeyTypography = MaterialTypographyTokens.let { typography ->
+val IronKeyTypography = Typography(
+    displaySmall = TextStyle(
+        fontFamily = GoogleSansFlex,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 36.sp,
+        lineHeight = 44.sp,
+        letterSpacing = 0.sp,
+    ),
+    headlineMedium = TextStyle(
+        fontFamily = GoogleSansFlex,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 28.sp,
+        lineHeight = 36.sp,
+    ),
+    headlineSmall = TextStyle(
+        fontFamily = GoogleSansFlex,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 24.sp,
+        lineHeight = 32.sp,
+    ),
+    titleLarge = TextStyle(
+        fontFamily = GoogleSansFlex,
+        fontWeight = FontWeight.Medium,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+    ),
+    titleMedium = TextStyle(
+        fontFamily = GoogleSansFlex,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+    ),
+    bodyLarge = TextStyle(
+        fontFamily = GoogleSansFlex,
+        fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+    ),
+    bodyMedium = TextStyle(
+        fontFamily = GoogleSansFlex,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+    ),
+    labelLarge = TextStyle(
+        fontFamily = GoogleSansFlex,
+        fontWeight = FontWeight.Medium,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+    ),
+).let { typography ->
     typography.copy(
         displayLarge = typography.displayLarge.copy(fontFamily = GoogleSansFlex),
         displayMedium = typography.displayMedium.copy(fontFamily = GoogleSansFlex),
-        displaySmall = typography.displaySmallEmphasized.copy(fontFamily = GoogleSansFlex),
-        headlineLarge = typography.headlineLargeEmphasized.copy(fontFamily = GoogleSansFlex),
-        headlineMedium = typography.headlineMediumEmphasized.copy(fontFamily = GoogleSansFlex),
-        headlineSmall = typography.headlineSmallEmphasized.copy(fontFamily = GoogleSansFlex),
-        titleLarge = typography.titleLargeEmphasized.copy(fontFamily = GoogleSansFlex),
-        titleMedium = typography.titleMediumEmphasized.copy(fontFamily = GoogleSansFlex),
-        titleSmall = typography.titleSmallEmphasized.copy(fontFamily = GoogleSansFlex),
+        displaySmall = typography.displaySmall.copy(fontFamily = GoogleSansFlex),
+        headlineLarge = typography.headlineLarge.copy(fontFamily = GoogleSansFlex),
+        headlineMedium = typography.headlineMedium.copy(fontFamily = GoogleSansFlex),
+        headlineSmall = typography.headlineSmall.copy(fontFamily = GoogleSansFlex),
+        titleLarge = typography.titleLarge.copy(fontFamily = GoogleSansFlex),
+        titleMedium = typography.titleMedium.copy(fontFamily = GoogleSansFlex),
+        titleSmall = typography.titleSmall.copy(fontFamily = GoogleSansFlex),
         bodyLarge = typography.bodyLarge.copy(fontFamily = GoogleSansFlex),
         bodyMedium = typography.bodyMedium.copy(fontFamily = GoogleSansFlex),
         bodySmall = typography.bodySmall.copy(fontFamily = GoogleSansFlex),
         labelLarge = typography.labelLarge.copy(fontFamily = GoogleSansFlex),
         labelMedium = typography.labelMedium.copy(fontFamily = GoogleSansFlex),
         labelSmall = typography.labelSmall.copy(fontFamily = GoogleSansFlex),
-        displayLargeEmphasized = typography.displayLargeEmphasized.copy(fontFamily = GoogleSansFlex),
-        displayMediumEmphasized = typography.displayMediumEmphasized.copy(fontFamily = GoogleSansFlex),
-        displaySmallEmphasized = typography.displaySmallEmphasized.copy(fontFamily = GoogleSansFlex),
-        headlineLargeEmphasized = typography.headlineLargeEmphasized.copy(fontFamily = GoogleSansFlex),
-        headlineMediumEmphasized = typography.headlineMediumEmphasized.copy(fontFamily = GoogleSansFlex),
-        headlineSmallEmphasized = typography.headlineSmallEmphasized.copy(fontFamily = GoogleSansFlex),
-        titleLargeEmphasized = typography.titleLargeEmphasized.copy(fontFamily = GoogleSansFlex),
-        titleMediumEmphasized = typography.titleMediumEmphasized.copy(fontFamily = GoogleSansFlex),
-        titleSmallEmphasized = typography.titleSmallEmphasized.copy(fontFamily = GoogleSansFlex),
-        bodyLargeEmphasized = typography.bodyLargeEmphasized.copy(fontFamily = GoogleSansFlex),
-        bodyMediumEmphasized = typography.bodyMediumEmphasized.copy(fontFamily = GoogleSansFlex),
-        bodySmallEmphasized = typography.bodySmallEmphasized.copy(fontFamily = GoogleSansFlex),
-        labelLargeEmphasized = typography.labelLargeEmphasized.copy(fontFamily = GoogleSansFlex),
-        labelMediumEmphasized = typography.labelMediumEmphasized.copy(fontFamily = GoogleSansFlex),
-        labelSmallEmphasized = typography.labelSmallEmphasized.copy(fontFamily = GoogleSansFlex),
     )
 }
 
@@ -218,10 +261,9 @@ fun IronKeyTheme(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ColorScheme.animated(): ColorScheme {
-    val spec = MotionScheme.expressive().defaultEffectsSpec<Color>()
+    val spec = tween<Color>(durationMillis = 320)
     return copy(
         primary = animateColorAsState(primary, spec, label = "primary").value,
         onPrimary = animateColorAsState(onPrimary, spec, label = "onPrimary").value,
@@ -413,38 +455,38 @@ private val DefaultPalette = PaletteColors(
 
 internal fun seededColorScheme(dark: Boolean, seed: String): ColorScheme {
     val colors = SeedPalettes[seed] ?: DefaultPalette
-    return if (dark) darkSeededScheme(colors) else lightSeededScheme(colors)
+    return if (dark) {
+        DarkColorScheme.copy(
+            primary = colors.darkPrimary,
+            onPrimary = colors.darkOnPrimary,
+            primaryContainer = colors.darkContainer,
+            onPrimaryContainer = Color(0xFFFFFFFF),
+            secondary = colors.darkPrimary,
+            onSecondary = colors.darkOnPrimary,
+            secondaryContainer = colors.darkContainer,
+            onSecondaryContainer = Color(0xFFFFFFFF),
+            tertiary = colors.darkPrimary,
+            onTertiary = colors.darkOnPrimary,
+            tertiaryContainer = colors.darkContainer,
+            onTertiaryContainer = Color(0xFFFFFFFF),
+        )
+    } else {
+        LightColorScheme.copy(
+            primary = colors.lightPrimary,
+            onPrimary = colors.lightOnPrimary,
+            primaryContainer = colors.lightContainer,
+            onPrimaryContainer = colors.lightOnContainer,
+            secondary = colors.lightPrimary,
+            onSecondary = colors.lightOnPrimary,
+            secondaryContainer = colors.lightContainer,
+            onSecondaryContainer = colors.lightOnContainer,
+            tertiary = colors.lightPrimary,
+            onTertiary = colors.lightOnPrimary,
+            tertiaryContainer = colors.lightContainer,
+            onTertiaryContainer = colors.lightOnContainer,
+        )
+    }
 }
-
-private fun darkSeededScheme(colors: PaletteColors): ColorScheme = DarkColorScheme.copy(
-    primary = colors.darkPrimary,
-    onPrimary = colors.darkOnPrimary,
-    primaryContainer = colors.darkContainer,
-    onPrimaryContainer = Color(0xFFFFFFFF),
-    secondary = colors.darkPrimary,
-    onSecondary = colors.darkOnPrimary,
-    secondaryContainer = colors.darkContainer,
-    onSecondaryContainer = Color(0xFFFFFFFF),
-    tertiary = colors.darkPrimary,
-    onTertiary = colors.darkOnPrimary,
-    tertiaryContainer = colors.darkContainer,
-    onTertiaryContainer = Color(0xFFFFFFFF),
-)
-
-private fun lightSeededScheme(colors: PaletteColors): ColorScheme = LightColorScheme.copy(
-    primary = colors.lightPrimary,
-    onPrimary = colors.lightOnPrimary,
-    primaryContainer = colors.lightContainer,
-    onPrimaryContainer = colors.lightOnContainer,
-    secondary = colors.lightPrimary,
-    onSecondary = colors.lightOnPrimary,
-    secondaryContainer = colors.lightContainer,
-    onSecondaryContainer = colors.lightOnContainer,
-    tertiary = colors.lightPrimary,
-    onTertiary = colors.lightOnPrimary,
-    tertiaryContainer = colors.lightContainer,
-    onTertiaryContainer = colors.lightOnContainer,
-)
 
 private data class PaletteColors(
     val lightPrimary: Color,
