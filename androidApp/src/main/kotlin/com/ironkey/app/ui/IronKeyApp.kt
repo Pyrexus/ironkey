@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -102,6 +103,15 @@ fun IronKeyApp(
     var migrationBatchSize by remember { mutableIntStateOf(0) }
     var migrationBatchId by remember { mutableLongStateOf(0L) }
     var migrationProgress by remember { mutableStateOf<String?>(null) }
+
+    BackHandler(
+        enabled = !state.isLocked &&
+            !showScanner &&
+            pagerState.currentPage == 1 &&
+            settingsDestination == null,
+    ) {
+        scope.launch { pagerState.animateScrollToPage(0) }
+    }
 
     var splashCompleted by rememberSaveable { mutableStateOf(false) }
     var headerLogoBounds by remember { mutableStateOf<Rect?>(null) }
