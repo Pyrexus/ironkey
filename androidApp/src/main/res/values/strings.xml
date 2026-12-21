@@ -63,6 +63,9 @@
     <string name="pick_image">Pick from gallery</string>
     <string name="settings_title">Settings</string>
     <string name="settings_subtitle">Vault, privacy &amp; personalization</string>
+    <string name="settings_group_vault_data">Vault &amp; data</string>
+    <string name="settings_group_preferences">Preferences</string>
+    <string name="settings_group_app">App</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_appearance_summary">Themes, dynamic color &amp; accent palette</string>
     <string name="settings_theme">Theme</string>

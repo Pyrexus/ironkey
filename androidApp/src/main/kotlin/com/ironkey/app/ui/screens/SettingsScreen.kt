@@ -32,8 +32,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -177,36 +175,51 @@ private fun SettingsHub(
         stringResource(option?.labelRes ?: R.string.theme_blue)
     }
 
-    val entries = listOf(
-        HubEntry(
-            destination = SettingsDestination.ENCRYPTED_BACKUP,
-            iconRes = R.drawable.ic_backup,
-            title = stringResource(R.string.settings_backup),
-            subtitle = stringResource(R.string.settings_backup_summary),
+    val sections = listOf(
+        HubSection(
+            title = stringResource(R.string.settings_group_vault_data),
+            entries = listOf(
+                HubEntry(
+                    destination = SettingsDestination.ENCRYPTED_BACKUP,
+                    iconRes = R.drawable.ic_backup,
+                    title = stringResource(R.string.settings_backup),
+                    subtitle = stringResource(R.string.settings_backup_summary),
+                ),
+                HubEntry(
+                    destination = SettingsDestination.IMPORT_EXPORT,
+                    iconRes = R.drawable.ic_import_export,
+                    title = stringResource(R.string.settings_import_export),
+                    subtitle = stringResource(R.string.settings_import_export_summary),
+                ),
+            ),
         ),
-        HubEntry(
-            destination = SettingsDestination.SECURITY_PRIVACY,
-            iconRes = R.drawable.ic_shield,
-            title = stringResource(R.string.settings_security),
-            subtitle = stringResource(R.string.settings_security_summary),
+        HubSection(
+            title = stringResource(R.string.settings_group_preferences),
+            entries = listOf(
+                HubEntry(
+                    destination = SettingsDestination.SECURITY_PRIVACY,
+                    iconRes = R.drawable.ic_shield,
+                    title = stringResource(R.string.settings_security),
+                    subtitle = stringResource(R.string.settings_security_summary),
+                ),
+                HubEntry(
+                    destination = SettingsDestination.APPEARANCE,
+                    iconRes = R.drawable.ic_palette,
+                    title = stringResource(R.string.settings_appearance),
+                    subtitle = "$modeLabel · $paletteLabel",
+                ),
+            ),
         ),
-        HubEntry(
-            destination = SettingsDestination.APPEARANCE,
-            iconRes = R.drawable.ic_palette,
-            title = stringResource(R.string.settings_appearance),
-            subtitle = "$modeLabel · $paletteLabel",
-        ),
-        HubEntry(
-            destination = SettingsDestination.IMPORT_EXPORT,
-            iconRes = R.drawable.ic_import_export,
-            title = stringResource(R.string.settings_import_export),
-            subtitle = stringResource(R.string.settings_import_export_summary),
-        ),
-        HubEntry(
-            destination = SettingsDestination.ABOUT,
-            iconRes = R.drawable.ic_info,
-            title = stringResource(R.string.settings_about),
-            subtitle = stringResource(R.string.settings_about_summary),
+        HubSection(
+            title = stringResource(R.string.settings_group_app),
+            entries = listOf(
+                HubEntry(
+                    destination = SettingsDestination.ABOUT,
+                    iconRes = R.drawable.ic_info,
+                    title = stringResource(R.string.settings_about),
+                    subtitle = stringResource(R.string.settings_about_summary),
+                ),
+            ),
         ),
     )
 
@@ -244,17 +257,26 @@ private fun SettingsHub(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = 6.dp,
+                top = 8.dp,
                 bottom = 120.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            items(entries.size, key = { entries[it].destination.name }) { idx ->
-                val entry = entries[idx]
-                SettingsHubCard(
-                    entry = entry,
-                    onClick = { onOpen(entry.destination) },
-                )
+            items(sections.size, key = { sections[it].title }) { index ->
+                val section = sections[index]
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = section.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
+                    SettingsHubGroup(
+                        entries = section.entries,
+                        onOpen = onOpen,
+                    )
+                }
             }
         }
     }
@@ -267,72 +289,87 @@ private data class HubEntry(
     val subtitle: String,
 )
 
+private data class HubSection(
+    val title: String,
+    val entries: List<HubEntry>,
+)
+
 @Composable
-private fun SettingsHubCard(
+private fun SettingsHubGroup(
+    entries: List<HubEntry>,
+    onOpen: (SettingsDestination) -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column {
+            entries.forEachIndexed { index, entry ->
+                SettingsHubRow(
+                    entry = entry,
+                    onClick = { onOpen(entry.destination) },
+                )
+                if (index < entries.lastIndex) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 66.dp, end = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsHubRow(
     entry: HubEntry,
     onClick: () -> Unit,
 ) {
-    ElevatedCard(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .clickable(onClick = onClick),
-        shape = MaterialTheme.shapes.large,
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 0.5.dp),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shape = MaterialTheme.shapes.large,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)),
-            modifier = Modifier.fillMaxWidth(),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f),
+            modifier = Modifier.size(38.dp),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(44.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(entry.iconRes),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = entry.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = entry.subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
+            Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_chevron_right),
+                    painter = painterResource(entry.iconRes),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp),
                 )
             }
         }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = entry.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = entry.subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Icon(
+            painter = painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
