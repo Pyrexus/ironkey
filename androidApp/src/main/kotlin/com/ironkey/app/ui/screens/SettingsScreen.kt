@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -55,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -899,7 +901,7 @@ private fun AppearanceChoiceGroup(
     choices: List<AppearanceChoice>,
 ) {
     ButtonGroup(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.wrapContentWidth(Alignment.Start),
         overflowIndicator = { menuState ->
             ButtonGroupDefaults.OverflowIndicator(menuState)
         },
@@ -1078,6 +1080,7 @@ private fun ImportExportSubScreen(
 private fun AboutSubScreen(
     onBack: () -> Unit,
 ) {
+    val uriHandler = LocalUriHandler.current
     SubScreenFrame(title = stringResource(R.string.settings_about), onBack = onBack) {
         LazyColumn(
             modifier = Modifier
@@ -1145,6 +1148,15 @@ private fun AboutSubScreen(
                             title = stringResource(R.string.settings_about_license_title),
                             subtitle = stringResource(R.string.settings_about_license_body),
                             iconRes = R.drawable.ic_info,
+                        )
+                    }
+                    SettingsGroupCard {
+                        SettingsActionRow(
+                            title = stringResource(R.string.settings_support_title),
+                            subtitle = stringResource(R.string.settings_support_channel),
+                            iconRes = R.drawable.ic_link,
+                            onClick = { uriHandler.openUri("https://t.me/quanta_labs") },
+                            showChevron = true,
                         )
                     }
                 }

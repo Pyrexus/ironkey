@@ -107,6 +107,8 @@
     <string name="settings_about">About</string>
     <string name="settings_about_summary">Version, offline guarantee &amp; license</string>
     <string name="settings_about_version">Version %1$s</string>
+    <string name="settings_support_title">Telegram support</string>
+    <string name="settings_support_channel">@quanta_labs</string>
     <string name="settings_about_security_title">Hardware-Backed Encryption</string>
     <string name="settings_about_security_body">Secrets are encrypted at rest with AES-256-GCM via Android Keystore and RFC 6238 / 4226 compliant OTP generation.</string>
     <string name="settings_about_license_title">Open Source License</string>
