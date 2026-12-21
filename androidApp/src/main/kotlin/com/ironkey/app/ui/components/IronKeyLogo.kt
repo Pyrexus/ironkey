@@ -1,10 +1,15 @@
 package com.ironkey.app.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -41,6 +47,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -207,6 +214,7 @@ fun GlidingNavPill(
                         activeWeight,
                     )
                     val iconScale = 1f + 0.06f * activeWeight
+                    val isSelected = activeWeight > 0.5f
 
                     Row(
                         modifier = Modifier
@@ -219,12 +227,12 @@ fun GlidingNavPill(
                                 role = Role.Tab,
                                 onClick = { onSelectTab(index) },
                             ),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             painter = painterResource(iconRes),
-                            contentDescription = null,
+                            contentDescription = stringResource(labelRes),
                             tint = contentColor,
                             modifier = Modifier
                                 .size(19.dp)
@@ -233,13 +241,29 @@ fun GlidingNavPill(
                                     scaleY = iconScale
                                 },
                         )
-                        Text(
-                            text = stringResource(labelRes),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (activeWeight > 0.5f) FontWeight.SemiBold else FontWeight.Medium,
-                            color = contentColor,
-                            maxLines = 1,
-                        )
+                        AnimatedVisibility(
+                            visible = isSelected,
+                            enter = expandHorizontally(
+                                expandFrom = Alignment.Start,
+                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            ) + fadeIn(animationSpec = tween(durationMillis = 120)),
+                            exit = shrinkHorizontally(
+                                shrinkTowards = Alignment.Start,
+                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            ) + fadeOut(animationSpec = tween(durationMillis = 100)),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(labelRes),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = contentColor,
+                                    maxLines = 1,
+                                    modifier = Modifier.clearAndSetSemantics {},
+                                )
+                            }
+                        }
                     }
                 }
             }

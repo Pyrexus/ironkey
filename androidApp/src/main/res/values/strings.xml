@@ -11,8 +11,8 @@
     <string name="clear_search">Clear search</string>
     <string name="all_groups">All</string>
     <string name="pinned_section">Pinned</string>
-    <string name="accounts_empty_title">Your vault is empty</string>
-    <string name="accounts_empty_body">Add an account by scanning a QR code, choosing an image, pasting an otpauth link, or entering a secret key. Everything stays 100% offline on your device.</string>
+    <string name="accounts_empty_title">No accounts yet</string>
+    <string name="accounts_empty_body">Tap + to add an account, or scan a QR code.</string>
     <string name="add_account">Add account</string>
     <string name="scan_qr">Scan QR code</string>
     <string name="scan_from_image">Scan from image</string>

@@ -176,56 +176,68 @@ fun AccountsScreen(
                 .background(MaterialTheme.colorScheme.background),
         ) {
             // Compact M3 Expressive header directly under the status bar — zero empty gap above IronKey
-            Row(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(horizontal = 16.dp, top = 8.dp, bottom = 6.dp),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f),
+                ),
             ) {
-                IronKeyLogoMark(
-                    size = 40.dp,
+                Row(
                     modifier = Modifier
-                        .onGloballyPositioned { coords ->
-                            onLogoPositioned(coords.boundsInRoot())
-                        }
-                        .alpha(if (hideLogoForSplash) 0f else 1f),
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontSize = 27.sp,
-                            lineHeight = 31.sp,
-                            letterSpacing = (-0.7).sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = MaterialTheme.colorScheme.onBackground,
+                    IronKeyLogoMark(
+                        size = 40.dp,
+                        modifier = Modifier
+                            .onGloballyPositioned { coords ->
+                                onLogoPositioned(coords.boundsInRoot())
+                            }
+                            .alpha(if (hideLogoForSplash) 0f else 1f),
                     )
-                    Text(
-                        text = stringResource(R.string.accounts_header_subtitle),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (state.accounts.isNotEmpty()) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(1.dp),
                     ) {
                         Text(
-                            text = state.accounts.size.toString(),
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontFeatureSettings = "tnum",
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontSize = 27.sp,
+                                lineHeight = 31.sp,
+                                letterSpacing = (-0.7).sp,
+                                fontWeight = FontWeight.Bold,
                             ),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
+                        Text(
+                            text = stringResource(R.string.accounts_header_subtitle),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (state.accounts.isNotEmpty()) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                        ) {
+                            Text(
+                                text = state.accounts.size.toString(),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                            )
+                        }
                     }
                 }
             }
