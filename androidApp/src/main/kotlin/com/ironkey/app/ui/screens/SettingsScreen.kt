@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,6 +45,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -420,7 +420,6 @@ private fun SettingsGroupCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)),
     ) {
         content()
     }
@@ -431,6 +430,109 @@ private fun GroupDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = 16.dp),
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+    )
+}
+
+@Composable
+private fun SettingsSectionHeading(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
+    )
+}
+
+@Composable
+private fun SettingsIconBadge(iconRes: Int) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
+    ) {
+        Box(
+            modifier = Modifier.size(44.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsActionRow(
+    title: String,
+    subtitle: String,
+    iconRes: Int,
+    onClick: (() -> Unit)? = null,
+    showChevron: Boolean = false,
+) {
+    val interactionModifier = if (onClick == null) {
+        Modifier
+    } else {
+        Modifier
+            .clip(MaterialTheme.shapes.large)
+            .clickable(onClick = onClick)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(interactionModifier)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        SettingsIconBadge(iconRes)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (showChevron) {
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExpressiveSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        thumbContent = if (checked) {
+            {
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                )
+            }
+        } else {
+            null
+        },
     )
 }
 
@@ -544,7 +646,7 @@ private fun SecurityPrivacySubScreen(
                             headlineContent = { Text(stringResource(R.string.settings_biometric_lock)) },
                             supportingContent = { Text(stringResource(R.string.settings_biometric_lock_sub)) },
                             trailingContent = {
-                                Switch(
+                                ExpressiveSwitch(
                                     checked = settings.biometricLockEnabled,
                                     onCheckedChange = onSetBiometricLock,
                                 )
@@ -556,7 +658,7 @@ private fun SecurityPrivacySubScreen(
                             headlineContent = { Text(stringResource(R.string.settings_block_screenshots)) },
                             supportingContent = { Text(stringResource(R.string.settings_block_screenshots_sub)) },
                             trailingContent = {
-                                Switch(
+                                ExpressiveSwitch(
                                     checked = settings.blockScreenshots,
                                     onCheckedChange = onSetBlockScreenshots,
                                 )
@@ -568,7 +670,7 @@ private fun SecurityPrivacySubScreen(
                             headlineContent = { Text(stringResource(R.string.settings_hide_codes)) },
                             supportingContent = { Text(stringResource(R.string.settings_hide_codes_sub)) },
                             trailingContent = {
-                                Switch(
+                                ExpressiveSwitch(
                                     checked = settings.hideCodesUntilTapped,
                                     onCheckedChange = onSetHideCodes,
                                 )
@@ -580,7 +682,7 @@ private fun SecurityPrivacySubScreen(
                             headlineContent = { Text(stringResource(R.string.settings_next_code)) },
                             supportingContent = { Text(stringResource(R.string.settings_next_code_sub)) },
                             trailingContent = {
-                                Switch(
+                                ExpressiveSwitch(
                                     checked = settings.showNextCode,
                                     onCheckedChange = onSetShowNextCode,
                                 )
@@ -714,7 +816,7 @@ private fun AppearanceSubScreen(
                             headlineContent = { Text(stringResource(R.string.settings_dynamic_color)) },
                             supportingContent = { Text(stringResource(R.string.settings_dynamic_color_sub)) },
                             trailingContent = {
-                                Switch(
+                                ExpressiveSwitch(
                                     checked = settings.themeSeed == "dynamic",
                                     onCheckedChange = onSetDynamicColor,
                                 )
@@ -906,7 +1008,6 @@ private fun ImportExportSubScreen(
     onPasteUri: () -> Unit,
     onExportBackup: () -> Unit,
 ) {
-    val itemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
     SubScreenFrame(title = stringResource(R.string.settings_import_export), onBack = onBack) {
         LazyColumn(
             modifier = Modifier
@@ -916,96 +1017,57 @@ private fun ImportExportSubScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                SettingsGroupCard {
-                    Column {
-                        ListItem(
-                            colors = itemColors,
-                            headlineContent = { Text(stringResource(R.string.settings_import_qr)) },
-                            supportingContent = { Text(stringResource(R.string.settings_import_qr_sub)) },
-                            leadingContent = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_qr_code_scanner),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            },
-                            trailingContent = {
-                                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
-                            },
-                            modifier = Modifier.clickable(onClick = onImportQr),
-                        )
-                        GroupDivider()
-                        ListItem(
-                            colors = itemColors,
-                            headlineContent = { Text(stringResource(R.string.settings_import_qr_image)) },
-                            supportingContent = { Text(stringResource(R.string.settings_import_qr_image_sub)) },
-                            leadingContent = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_photo_library),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            },
-                            trailingContent = {
-                                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
-                            },
-                            modifier = Modifier.clickable(onClick = onImportQrImage),
-                        )
-                        GroupDivider()
-                        ListItem(
-                            colors = itemColors,
-                            headlineContent = { Text(stringResource(R.string.settings_import_accounts)) },
-                            supportingContent = { Text(stringResource(R.string.settings_import_accounts_sub)) },
-                            leadingContent = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_download),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            },
-                            trailingContent = {
-                                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
-                            },
-                            modifier = Modifier.clickable(onClick = onImportAccounts),
-                        )
-                        GroupDivider()
-                        ListItem(
-                            colors = itemColors,
-                            headlineContent = { Text(stringResource(R.string.settings_import_paste)) },
-                            supportingContent = { Text(stringResource(R.string.settings_import_paste_sub)) },
-                            leadingContent = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_link),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            },
-                            trailingContent = {
-                                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
-                            },
-                            modifier = Modifier.clickable(onClick = onPasteUri),
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SettingsSectionHeading(stringResource(R.string.settings_import_section_title))
+                    SettingsGroupCard {
+                        Column {
+                            SettingsActionRow(
+                                title = stringResource(R.string.settings_import_qr),
+                                subtitle = stringResource(R.string.settings_import_qr_sub),
+                                iconRes = R.drawable.ic_qr_code_scanner,
+                                onClick = onImportQr,
+                                showChevron = true,
+                            )
+                            GroupDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.settings_import_qr_image),
+                                subtitle = stringResource(R.string.settings_import_qr_image_sub),
+                                iconRes = R.drawable.ic_photo_library,
+                                onClick = onImportQrImage,
+                                showChevron = true,
+                            )
+                            GroupDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.settings_import_accounts),
+                                subtitle = stringResource(R.string.settings_import_accounts_sub),
+                                iconRes = R.drawable.ic_download,
+                                onClick = onImportAccounts,
+                                showChevron = true,
+                            )
+                            GroupDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.settings_import_paste),
+                                subtitle = stringResource(R.string.settings_import_paste_sub),
+                                iconRes = R.drawable.ic_link,
+                                onClick = onPasteUri,
+                                showChevron = true,
+                            )
+                        }
                     }
                 }
             }
             item {
-                SettingsGroupCard {
-                    ListItem(
-                        colors = itemColors,
-                        headlineContent = { Text(stringResource(R.string.settings_export_backup)) },
-                        supportingContent = { Text(stringResource(R.string.settings_export_backup_sub)) },
-                        leadingContent = {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_backup),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        },
-                        trailingContent = {
-                            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
-                        },
-                        modifier = Modifier.clickable(onClick = onExportBackup),
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SettingsSectionHeading(stringResource(R.string.settings_export_section_title))
+                    SettingsGroupCard {
+                        SettingsActionRow(
+                            title = stringResource(R.string.settings_export_backup),
+                            subtitle = stringResource(R.string.settings_export_backup_sub),
+                            iconRes = R.drawable.ic_backup,
+                            onClick = onExportBackup,
+                            showChevron = true,
+                        )
+                    }
                 }
             }
         }
@@ -1016,7 +1078,6 @@ private fun ImportExportSubScreen(
 private fun AboutSubScreen(
     onBack: () -> Unit,
 ) {
-    val itemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
     SubScreenFrame(title = stringResource(R.string.settings_about), onBack = onBack) {
         LazyColumn(
             modifier = Modifier
@@ -1034,7 +1095,15 @@ private fun AboutSubScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        IronKeyLogoMark(size = 64.dp)
+                        Surface(
+                            modifier = Modifier.size(88.dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                IronKeyLogoMark(size = 56.dp)
+                            }
+                        }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = stringResource(R.string.app_name),
@@ -1056,45 +1125,26 @@ private fun AboutSubScreen(
                 }
             }
             item {
-                SettingsGroupCard {
-                    Column {
-                        ListItem(
-                            colors = itemColors,
-                            headlineContent = { Text(stringResource(R.string.settings_offline_badge_title)) },
-                            supportingContent = { Text(stringResource(R.string.settings_offline_badge_body)) },
-                            leadingContent = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_shield),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            },
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SettingsGroupCard {
+                        SettingsActionRow(
+                            title = stringResource(R.string.settings_offline_badge_title),
+                            subtitle = stringResource(R.string.settings_offline_badge_body),
+                            iconRes = R.drawable.ic_shield,
                         )
-                        GroupDivider()
-                        ListItem(
-                            colors = itemColors,
-                            headlineContent = { Text(stringResource(R.string.settings_about_security_title)) },
-                            supportingContent = { Text(stringResource(R.string.settings_about_security_body)) },
-                            leadingContent = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_lock),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            },
+                    }
+                    SettingsGroupCard {
+                        SettingsActionRow(
+                            title = stringResource(R.string.settings_about_security_title),
+                            subtitle = stringResource(R.string.settings_about_security_body),
+                            iconRes = R.drawable.ic_lock,
                         )
-                        GroupDivider()
-                        ListItem(
-                            colors = itemColors,
-                            headlineContent = { Text(stringResource(R.string.settings_about_license_title)) },
-                            supportingContent = { Text(stringResource(R.string.settings_about_license_body)) },
-                            leadingContent = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_info),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            },
+                    }
+                    SettingsGroupCard {
+                        SettingsActionRow(
+                            title = stringResource(R.string.settings_about_license_title),
+                            subtitle = stringResource(R.string.settings_about_license_body),
+                            iconRes = R.drawable.ic_info,
                         )
                     }
                 }

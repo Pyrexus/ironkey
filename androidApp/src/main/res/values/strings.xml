@@ -94,6 +94,8 @@
     <string name="settings_backup_info">Your vault is encrypted locally using AES-256-GCM before leaving IronKey. Store your backup file and password safely.</string>
     <string name="settings_import_export">Import / Export</string>
     <string name="settings_import_export_summary">QR codes, Google Authenticator &amp; files</string>
+    <string name="settings_import_section_title">Import accounts</string>
+    <string name="settings_export_section_title">Export backup</string>
     <string name="settings_import_qr">Import from QR code</string>
     <string name="settings_import_qr_sub">Scan otpauth:// or Google Authenticator export QR codes</string>
     <string name="settings_import_qr_image">Import from QR image</string>
