@@ -1,9 +1,9 @@
 package com.ironkey.app.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -11,7 +11,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,8 +33,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -44,41 +44,44 @@ import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
+import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ironkey.app.R
 import com.ironkey.app.ui.AccountUiItem
 import com.ironkey.app.ui.MainUiState
+import com.ironkey.app.ui.components.Accent
 import com.ironkey.app.ui.components.AccountCard
 import com.ironkey.app.ui.components.IronKeyLogoMark
+import com.ironkey.app.ui.components.ShapedIcon
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -99,6 +102,9 @@ fun AccountsScreen(
     modifier: Modifier = Modifier,
 ) {
     var fabMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    val motion = MaterialTheme.motionScheme
+
+    BackHandler(enabled = fabMenuExpanded) { fabMenuExpanded = false }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -117,11 +123,12 @@ fun AccountsScreen(
                     ) {
                         Icon(
                             painter = painterResource(
-                                if (fabMenuExpanded) R.drawable.ic_close else R.drawable.ic_add,
+                                if (checkedProgress > 0.5f) R.drawable.ic_close else R.drawable.ic_add,
                             ),
                             contentDescription = stringResource(
                                 if (fabMenuExpanded) R.string.close_menu else R.string.add_account,
                             ),
+                            modifier = Modifier.animateIcon({ checkedProgress }),
                         )
                     }
                 },
@@ -182,11 +189,7 @@ fun AccountsScreen(
                     .statusBarsPadding()
                     .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp),
                 shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f),
-                ),
+                color = MaterialTheme.colorScheme.surfaceContainer,
             ) {
                 Row(
                     modifier = Modifier
@@ -209,12 +212,7 @@ fun AccountsScreen(
                     ) {
                         Text(
                             text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                fontSize = 27.sp,
-                                lineHeight = 31.sp,
-                                letterSpacing = (-0.7).sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
+                            style = MaterialTheme.typography.headlineMediumEmphasized,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
@@ -226,23 +224,22 @@ fun AccountsScreen(
                     if (state.accounts.isNotEmpty()) {
                         Surface(
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                         ) {
                             Text(
                                 text = state.accounts.size.toString(),
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.labelLargeEmphasized.copy(
                                     fontFeatureSettings = "tnum",
                                 ),
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             )
                         }
                     }
                 }
             }
 
-            AnimatedSearchBar(
+            AccountSearchField(
                 query = state.searchQuery,
                 onQueryChange = onSearchChange,
                 modifier = Modifier
@@ -256,15 +253,10 @@ fun AccountsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     item(key = "__all__", contentType = "group_chip") {
-                        FilterChip(
+                        GroupChip(
+                            text = stringResource(R.string.all_groups),
                             selected = state.selectedGroup.isEmpty(),
                             onClick = { onGroupSelect("") },
-                            shape = CircleShape,
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            ),
-                            label = { Text(stringResource(R.string.all_groups)) },
                         )
                     }
                     items(
@@ -272,92 +264,87 @@ fun AccountsScreen(
                         key = { it },
                         contentType = { "group_chip" },
                     ) { group ->
-                        FilterChip(
+                        GroupChip(
+                            text = group,
                             selected = state.selectedGroup == group,
                             onClick = {
                                 onGroupSelect(if (state.selectedGroup == group) "" else group)
                             },
-                            shape = CircleShape,
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            ),
-                            label = { Text(group) },
                         )
                     }
                 }
             }
 
-            when {
-                state.isLoading -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .navigationBarsPadding(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        LoadingIndicator()
-                    }
-                }
-                state.accounts.isEmpty() -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .navigationBarsPadding()
-                            .padding(start = 32.dp, end = 32.dp, bottom = 96.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            IronKeyLogoMark(size = 68.dp)
-                            Spacer(modifier = Modifier.height(18.dp))
-                            Text(
-                                text = stringResource(R.string.accounts_empty_title),
-                                style = MaterialTheme.typography.headlineSmall,
-                                textAlign = TextAlign.Center,
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = stringResource(R.string.accounts_empty_body),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                            )
+            AnimatedContent(
+                targetState = when {
+                    state.isLoading -> AccountsContent.LOADING
+                    state.accounts.isNotEmpty() -> AccountsContent.LIST
+                    state.searchQuery.isNotBlank() || state.selectedGroup.isNotEmpty() -> AccountsContent.NO_MATCH
+                    else -> AccountsContent.EMPTY
+                },
+                transitionSpec = {
+                    (fadeIn(motion.defaultEffectsSpec()) + scaleIn(motion.defaultSpatialSpec(), initialScale = 0.94f))
+                        .togetherWith(fadeOut(motion.fastEffectsSpec()))
+                },
+                label = "accountsContent",
+            ) { content ->
+                when (content) {
+                    AccountsContent.LOADING -> CenteredContent { ContainedLoadingIndicator() }
+                    AccountsContent.EMPTY -> CenteredContent {
+                        EmptyMessage(
+                            title = stringResource(R.string.accounts_empty_title),
+                            body = stringResource(R.string.accounts_empty_body),
+                        ) {
+                            IronKeyLogoMark(size = 88.dp)
                         }
                     }
-                }
-                else -> {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 360.dp),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 6.dp,
-                            bottom = 164.dp,
-                        ),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        items(
-                            items = state.accounts,
-                            key = { it.account.id },
-                            contentType = { "otp_account" },
-                        ) { item ->
-                            val onTap = remember(item.account.id, item.rawCode, item.isRevealed) {
-                                { onTapAccount(item) }
+                    AccountsContent.NO_MATCH -> CenteredContent {
+                        EmptyMessage(
+                            title = stringResource(R.string.accounts_no_match_title),
+                            body = stringResource(R.string.accounts_no_match_body),
+                        ) {
+                            ShapedIcon(iconRes = R.drawable.ic_search, size = 88.dp, accent = Accent.TERTIARY)
+                        }
+                    }
+                    AccountsContent.LIST -> {
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(minSize = 360.dp),
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 6.dp,
+                                bottom = 164.dp,
+                            ),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(
+                                items = state.accounts,
+                                key = { it.account.id },
+                                contentType = { "otp_account" },
+                            ) { item ->
+                                val onTap = remember(item.account.id, item.rawCode, item.isRevealed) {
+                                    { onTapAccount(item) }
+                                }
+                                val onLongPress = remember(item.account) {
+                                    { onLongPressAccount(item) }
+                                }
+                                val onIncrement = remember(item.account.id) {
+                                    { onIncrementHotp(item.account.id) }
+                                }
+                                AccountCard(
+                                    item = item,
+                                    onTap = onTap,
+                                    onLongPress = onLongPress,
+                                    onIncrementHotp = onIncrement,
+                                    modifier = Modifier.animateItem(
+                                        fadeInSpec = motion.defaultEffectsSpec(),
+                                        placementSpec = motion.defaultSpatialSpec(),
+                                        fadeOutSpec = motion.fastEffectsSpec(),
+                                    ),
+                                )
                             }
-                            val onLongPress = remember(item.account.id) {
-                                { onLongPressAccount(item) }
-                            }
-                            val onIncrement = remember(item.account.id) {
-                                { onIncrementHotp(item.account.id) }
-                            }
-                            AccountCard(
-                                item = item,
-                                onTap = onTap,
-                                onLongPress = onLongPress,
-                                onIncrementHotp = onIncrement,
-                            )
                         }
                     }
                 }
@@ -366,13 +353,82 @@ fun AccountsScreen(
     }
 }
 
+private enum class AccountsContent { LOADING, EMPTY, NO_MATCH, LIST }
+
 @Composable
-private fun AnimatedSearchBar(
+private fun CenteredContent(content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .navigationBarsPadding()
+            .padding(start = 32.dp, end = 32.dp, bottom = 96.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun EmptyMessage(title: String, body: String, graphic: @Composable () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        graphic()
+        Spacer(modifier = Modifier.height(20.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmallEmphasized,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(text) },
+        shapes = FilterChipDefaults.shapes(),
+        leadingIcon = if (selected) {
+            {
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                )
+            }
+        } else {
+            null
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AccountSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var isFocused by remember { mutableStateOf(false) }
+    val fieldState = rememberTextFieldState(query)
+    val currentOnQueryChange by rememberUpdatedState(onQueryChange)
+    var active by remember { mutableStateOf(false) }
+    val motion = MaterialTheme.motionScheme
+
+    LaunchedEffect(fieldState) {
+        snapshotFlow { fieldState.text.toString() }
+            .drop(1)
+            .collect { currentOnQueryChange(it) }
+    }
+
     val hintResources = remember {
         listOf(
             R.string.search_hint_issuer,
@@ -381,123 +437,82 @@ private fun AnimatedSearchBar(
         )
     }
     var hintIndex by remember { mutableIntStateOf(0) }
+    val isEmpty = fieldState.text.isEmpty()
 
-    LaunchedEffect(query.isEmpty()) {
-        if (query.isEmpty()) {
-            while (true) {
-                delay(2400L)
-                hintIndex = (hintIndex + 1) % hintResources.size
-            }
+    LaunchedEffect(isEmpty) {
+        while (isEmpty) {
+            delay(2400L)
+            hintIndex = (hintIndex + 1) % hintResources.size
         }
     }
 
     val containerColor by animateColorAsState(
-        targetValue = if (isFocused) {
+        targetValue = if (active) {
             MaterialTheme.colorScheme.surfaceContainerHighest
         } else {
             MaterialTheme.colorScheme.surfaceContainerHigh
         },
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = motion.defaultEffectsSpec(),
         label = "searchContainer",
     )
-    val borderColor by animateColorAsState(
-        targetValue = if (isFocused) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-        },
-        animationSpec = tween(durationMillis = 200),
-        label = "searchBorder",
-    )
-    val iconTint by animateColorAsState(
-        targetValue = if (isFocused) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        animationSpec = tween(durationMillis = 200),
-        label = "searchIconTint",
-    )
 
-    Surface(
-        modifier = modifier.heightIn(min = 52.dp),
-        shape = CircleShape,
-        color = containerColor,
-        border = BorderStroke(if (isFocused) 1.5.dp else 1.dp, borderColor),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_search),
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(vertical = 12.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                if (query.isEmpty()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+    BackHandler(enabled = active) { active = false }
+
+    Surface(modifier = modifier, shape = CircleShape, color = containerColor) {
+        SearchBarDefaults.InputField(
+            state = fieldState,
+            onSearch = { active = false },
+            expanded = active,
+            onExpandedChange = { active = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.search_hint_prefix))
+                    AnimatedContent(
+                        targetState = hintIndex,
+                        transitionSpec = {
+                            (slideInVertically(motion.defaultSpatialSpec()) { it / 2 } +
+                                fadeIn(motion.defaultEffectsSpec())) togetherWith
+                                (slideOutVertically(motion.defaultSpatialSpec()) { -it / 2 } +
+                                    fadeOut(motion.fastEffectsSpec()))
+                        },
+                        label = "searchHintCycle",
+                    ) { idx ->
                         Text(
-                            text = stringResource(R.string.search_hint_prefix),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = stringResource(hintResources[idx]),
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Medium,
                         )
-                        AnimatedContent(
-                            targetState = hintIndex,
-                            transitionSpec = {
-                                (slideInVertically(animationSpec = tween(300)) { it / 2 } +
-                                    fadeIn(animationSpec = tween(300))) togetherWith
-                                    (slideOutVertically(animationSpec = tween(240)) { -it / 2 } +
-                                        fadeOut(animationSpec = tween(220)))
-                            },
-                            label = "searchHintCycle",
-                        ) { idx ->
-                            Text(
-                                text = stringResource(hintResources[idx]),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
                     }
                 }
-                BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onFocusChanged { isFocused = it.isFocused },
+            },
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_search),
+                    contentDescription = null,
+                    tint = if (active) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
-            }
-            AnimatedVisibility(
-                visible = query.isNotEmpty(),
-                enter = fadeIn() + scaleIn(initialScale = 0.8f),
-                exit = fadeOut() + scaleOut(targetScale = 0.8f),
-            ) {
-                IconButton(onClick = { onQueryChange("") }) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_close),
-                        contentDescription = stringResource(R.string.clear_search),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
+            },
+            trailingIcon = {
+                AnimatedVisibility(
+                    visible = !isEmpty,
+                    enter = fadeIn(motion.fastEffectsSpec()) +
+                        scaleIn(motion.fastSpatialSpec(), initialScale = 0.6f),
+                    exit = fadeOut(motion.fastEffectsSpec()) +
+                        scaleOut(motion.fastSpatialSpec(), targetScale = 0.6f),
+                ) {
+                    IconButton(onClick = { fieldState.clearText() }, shapes = IconButtonDefaults.shapes()) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = stringResource(R.string.clear_search),
+                        )
+                    }
                 }
-            }
-        }
+            },
+        )
     }
 }

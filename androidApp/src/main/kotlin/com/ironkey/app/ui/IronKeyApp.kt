@@ -23,7 +23,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -72,6 +75,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun IronKeyApp(
     onRequestBiometricUnlock: () -> Unit,
@@ -343,6 +347,7 @@ fun IronKeyApp(
                 }
                 else -> {
                     val showNavPill = settingsDestination == null
+                    val motion = MaterialTheme.motionScheme
 
                     Scaffold(
                         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -351,8 +356,10 @@ fun IronKeyApp(
                                 hostState = snackbarHostState,
                                 modifier = Modifier
                                     .navigationBarsPadding()
-                                    .padding(bottom = if (showNavPill) 76.dp else 12.dp),
-                            )
+                                    .padding(bottom = if (showNavPill) 84.dp else 12.dp),
+                            ) { data ->
+                                Snackbar(snackbarData = data, shape = MaterialTheme.shapes.large)
+                            }
                         },
                     ) { hostPadding ->
                         Box(
@@ -424,8 +431,10 @@ fun IronKeyApp(
 
                             AnimatedVisibility(
                                 visible = showNavPill,
-                                enter = fadeIn() + slideInVertically { it / 2 },
-                                exit = fadeOut() + slideOutVertically { it / 2 },
+                                enter = fadeIn(motion.defaultEffectsSpec()) +
+                                    slideInVertically(motion.defaultSpatialSpec()) { it },
+                                exit = fadeOut(motion.fastEffectsSpec()) +
+                                    slideOutVertically(motion.defaultSpatialSpec()) { it },
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
                                     .navigationBarsPadding()

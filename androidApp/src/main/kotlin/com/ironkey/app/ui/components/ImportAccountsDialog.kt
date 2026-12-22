@@ -1,9 +1,6 @@
 package com.ironkey.app.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,32 +8,31 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ironkey.app.R
 import com.ironkey.core.model.OtpAccount
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ImportAccountsDialog(
     accounts: List<OtpAccount>,
@@ -65,8 +61,12 @@ fun ImportAccountsDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = MaterialTheme.shapes.extraLarge,
+        icon = { ShapedIcon(iconRes = R.drawable.ic_download, size = 52.dp) },
         title = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(
                     text = stringResource(R.string.import_preview_title),
                     style = MaterialTheme.typography.headlineSmall,
@@ -79,6 +79,7 @@ fun ImportAccountsDialog(
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
             }
         },
@@ -91,24 +92,17 @@ fun ImportAccountsDialog(
                             .padding(bottom = 6.dp),
                         horizontalArrangement = Arrangement.End,
                     ) {
-                        TextButton(
+                        MorphTextButton(
+                            text = stringResource(
+                                if (allSelectableChecked) R.string.import_deselect_all else R.string.import_select_all,
+                            ),
                             onClick = {
                                 selected.clear()
                                 if (!allSelectableChecked) {
                                     selected.addAll(selectableIndices)
                                 }
                             },
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    if (allSelectableChecked) {
-                                        R.string.import_deselect_all
-                                    } else {
-                                        R.string.import_select_all
-                                    },
-                                ),
-                            )
-                        }
+                        )
                     }
                 }
                 Column(
@@ -116,102 +110,57 @@ fun ImportAccountsDialog(
                         .fillMaxWidth()
                         .heightIn(max = 380.dp)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 ) {
                     accounts.forEachIndexed { index, account ->
                         val duplicate = index in duplicateIndices
                         val isChecked = index in selected
                         val title = account.issuer.ifBlank { account.label }
-                        val initial = title.firstOrNull()?.uppercaseChar()?.toString() ?: "A"
 
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (duplicate) {
-                                MaterialTheme.colorScheme.surfaceContainerLowest
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerLow
+                        SegmentedListItem(
+                            checked = isChecked,
+                            onCheckedChange = { checked ->
+                                if (checked && index !in selected) selected.add(index)
+                                if (!checked) selected.remove(index)
                             },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .clickable(enabled = !duplicate) {
-                                    if (isChecked) selected.remove(index) else selected.add(index)
-                                },
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 8.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Checkbox(
-                                    checked = isChecked,
-                                    enabled = !duplicate,
-                                    onCheckedChange = { checked ->
-                                        if (checked && index !in selected) selected.add(index)
-                                        if (!checked) selected.remove(index)
+                            enabled = !duplicate,
+                            shapes = ListItemDefaults.segmentedShapes(index, accounts.size),
+                            leadingContent = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(checked = isChecked, enabled = !duplicate, onCheckedChange = null)
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    AccountAvatar(title = title, size = 36.dp)
+                                }
+                            },
+                            supportingContent = {
+                                Text(
+                                    text = if (account.issuer.isBlank()) {
+                                        "${account.type.name} · ${account.digits} digits"
+                                    } else {
+                                        account.label
                                     },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primaryContainer),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = initial,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = title,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = if (account.issuer.isBlank()) {
-                                            "${account.type.name} · ${account.digits} digits"
-                                        } else {
-                                            account.label
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                if (duplicate) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.errorContainer,
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.import_duplicate),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onErrorContainer,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                        )
-                                    }
-                                } else {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.secondaryContainer,
-                                    ) {
-                                        Text(
-                                            text = account.type.name,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                        )
-                                    }
-                                }
-                            }
+                            },
+                            trailingContent = {
+                                ImportTag(
+                                    text = if (duplicate) {
+                                        stringResource(R.string.import_duplicate)
+                                    } else {
+                                        account.type.name
+                                    },
+                                    duplicate = duplicate,
+                                )
+                            },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
@@ -224,17 +173,39 @@ fun ImportAccountsDialog(
             }
         },
         confirmButton = {
-            Button(
+            MorphButton(
+                text = stringResource(R.string.import_selected, selectedAccounts.size),
                 onClick = { onImport(selectedAccounts) },
                 enabled = selectedAccounts.isNotEmpty(),
-            ) {
-                Text(stringResource(R.string.import_selected, selectedAccounts.size))
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            MorphTextButton(text = stringResource(R.string.cancel), onClick = onDismiss)
         },
     )
+}
+
+@Composable
+private fun ImportTag(text: String, duplicate: Boolean) {
+    Surface(
+        shape = CircleShape,
+        color = if (duplicate) {
+            MaterialTheme.colorScheme.errorContainer
+        } else {
+            MaterialTheme.colorScheme.tertiaryContainer
+        },
+        contentColor = if (duplicate) {
+            MaterialTheme.colorScheme.onErrorContainer
+        } else {
+            MaterialTheme.colorScheme.onTertiaryContainer
+        },
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+        )
+    }
 }
 
 private fun OtpAccount.identityKey(): String =
