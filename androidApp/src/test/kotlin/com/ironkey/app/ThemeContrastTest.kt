@@ -3,6 +3,8 @@ package com.ironkey.app
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.ironkey.app.ui.theme.seededColorScheme
+import com.ironkey.app.ui.theme.toAmoled
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.max
@@ -30,32 +32,47 @@ class ThemeContrastTest {
         for (seed in seeds) {
             val light = seededColorScheme(dark = false, seed = seed)
             val dark = seededColorScheme(dark = true, seed = seed)
-            val amoled = dark.copy(
-                background = Color.Black,
-                surface = Color.Black,
-                surfaceContainerLowest = Color.Black,
-                surfaceContainerLow = Color(0xFF0B0C10),
-                surfaceContainer = Color(0xFF121318),
-                surfaceContainerHigh = Color(0xFF1A1B21),
-                surfaceContainerHighest = Color(0xFF23252C),
-            )
+            val amoled = dark.toAmoled()
 
             listOf("light" to light, "dark" to dark, "amoled" to amoled).forEach { (mode, scheme) ->
                 assertAa("$seed/$mode primary on surface", scheme.primary, scheme.surface)
-                assertAa("$seed/$mode primary on card", scheme.primary, scheme.surfaceContainerLow)
+                assertAa("$seed/$mode primary on card", scheme.primary, scheme.surfaceContainer)
                 assertAa("$seed/$mode onPrimary on primary", scheme.onPrimary, scheme.primary)
                 assertAa(
                     "$seed/$mode onPrimaryContainer on primaryContainer",
                     scheme.onPrimaryContainer,
                     scheme.primaryContainer,
                 )
+                assertAa("$seed/$mode onSecondary on secondary", scheme.onSecondary, scheme.secondary)
+                assertAa(
+                    "$seed/$mode onSecondaryContainer on secondaryContainer",
+                    scheme.onSecondaryContainer,
+                    scheme.secondaryContainer,
+                )
+                assertAa("$seed/$mode onTertiary on tertiary", scheme.onTertiary, scheme.tertiary)
+                assertAa(
+                    "$seed/$mode onTertiaryContainer on tertiaryContainer",
+                    scheme.onTertiaryContainer,
+                    scheme.tertiaryContainer,
+                )
                 assertAa("$seed/$mode onSurface on surface", scheme.onSurface, scheme.surface)
-                assertAa("$seed/$mode onSurface on card", scheme.onSurface, scheme.surfaceContainerLow)
+                assertAa("$seed/$mode onSurface on card", scheme.onSurface, scheme.surfaceContainer)
                 assertAa(
                     "$seed/$mode onSurfaceVariant on card",
                     scheme.onSurfaceVariant,
-                    scheme.surfaceContainerLow,
+                    scheme.surfaceContainer,
                 )
+            }
+        }
+    }
+
+    @Test
+    fun seededPalettesHaveDistinctAccentRoles() {
+        for (seed in seeds) {
+            for (dark in listOf(false, true)) {
+                val scheme = seededColorScheme(dark = dark, seed = seed)
+                val accents = setOf(scheme.primaryContainer, scheme.secondaryContainer, scheme.tertiaryContainer)
+                assertEquals("$seed/dark=$dark accent containers", 3, accents.size)
             }
         }
     }

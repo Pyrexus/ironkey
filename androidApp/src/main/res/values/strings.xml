@@ -147,4 +147,13 @@
     <string name="backup_password_hint">Enter a strong password</string>
     <string name="confirm">Confirm</string>
     <string name="navigate_back">Navigate back</string>
+    <string name="next">Next</string>
+    <string name="accounts_no_match_title">No matching accounts</string>
+    <string name="accounts_no_match_body">Try a different search or group.</string>
+    <string name="code_hidden">Code hidden</string>
+    <string name="paste_uri_hint">otpauth:// or otpauth-migration://</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
+    <string name="clipboard_off">Off</string>
+    <string name="clipboard_seconds">%1$ds</string>
 </resources>
