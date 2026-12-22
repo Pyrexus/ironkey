@@ -3,7 +3,6 @@ package com.ironkey.app.ui.theme
 import android.app.Activity
 import android.os.Build
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -18,117 +17,61 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.ironkey.app.R
 import com.ironkey.app.data.prefs.ThemeMode
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 
-private val GoogleSansFlex = FontFamily(
-    Font(
-        R.font.google_sans_flex,
-        weight = FontWeight.Normal,
-        variationSettings = FontVariation.Settings(
-            FontWeight.Normal,
-            FontStyle.Normal,
-            FontVariation.opticalSizing(14.sp),
-        ),
-    ),
-    Font(
-        R.font.google_sans_flex,
-        weight = FontWeight.Medium,
-        variationSettings = FontVariation.Settings(
-            FontWeight.Medium,
-            FontStyle.Normal,
-            FontVariation.opticalSizing(14.sp),
-        ),
-    ),
-    Font(
-        R.font.google_sans_flex,
-        weight = FontWeight.SemiBold,
-        variationSettings = FontVariation.Settings(
-            FontWeight.SemiBold,
-            FontStyle.Normal,
-            FontVariation.opticalSizing(14.sp),
-        ),
-    ),
-    Font(
-        R.font.google_sans_flex,
-        weight = FontWeight.Bold,
-        variationSettings = FontVariation.Settings(
-            FontWeight.Bold,
-            FontStyle.Normal,
-            FontVariation.opticalSizing(14.sp),
-        ),
-    ),
+private const val ROUNDED = 100f
+
+/**
+ * Google Sans Flex with the optical size matched to where the style is used. [roundness] drives the
+ * font's ROND axis, which gives headings and codes their softer expressive terminals.
+ */
+@OptIn(ExperimentalTextApi::class)
+private fun googleSansFlex(opticalSize: TextUnit, roundness: Float = 0f): FontFamily = FontFamily(
+    listOf(
+        FontWeight.Normal,
+        FontWeight.Medium,
+        FontWeight.SemiBold,
+        FontWeight.Bold,
+        FontWeight.ExtraBold,
+    ).map { weight ->
+        Font(
+            R.font.google_sans_flex,
+            weight = weight,
+            variationSettings = FontVariation.Settings(
+                weight,
+                FontStyle.Normal,
+                FontVariation.opticalSizing(opticalSize),
+                FontVariation.Setting("ROND", roundness),
+            ),
+        )
+    },
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF1A56DB),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFDCE5FF),
-    onPrimaryContainer = Color(0xFF001947),
-    secondary = Color(0xFF555E72),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFD9E2FA),
-    onSecondaryContainer = Color(0xFF121C2C),
-    tertiary = Color(0xFF6F5675),
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFF9D8FE),
-    onTertiaryContainer = Color(0xFF28132F),
-    background = Color(0xFFFAF9FD),
-    onBackground = Color(0xFF1A1B1F),
-    surface = Color(0xFFFAF9FD),
-    onSurface = Color(0xFF1A1B1F),
-    surfaceVariant = Color(0xFFE1E2EC),
-    onSurfaceVariant = Color(0xFF44474F),
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF4F3F8),
-    surfaceContainer = Color(0xFFEEEDF3),
-    surfaceContainerHigh = Color(0xFFE8E7ED),
-    surfaceContainerHighest = Color(0xFFE2E2E8),
-    outline = Color(0xFF74777F),
-    outlineVariant = Color(0xFFC4C6D0),
-)
+private val FlexText = googleSansFlex(opticalSize = 14.sp)
+private val FlexTitle = googleSansFlex(opticalSize = 20.sp, roundness = ROUNDED)
+private val FlexDisplay = googleSansFlex(opticalSize = 36.sp, roundness = ROUNDED)
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFFB4C5FF),
-    onPrimary = Color(0xFF002D6F),
-    primaryContainer = Color(0xFF00429C),
-    onPrimaryContainer = Color(0xFFDCE5FF),
-    secondary = Color(0xFFBDC6DD),
-    onSecondary = Color(0xFF273042),
-    secondaryContainer = Color(0xFF3D4759),
-    onSecondaryContainer = Color(0xFFD9E2FA),
-    tertiary = Color(0xFFDDBCE1),
-    onTertiary = Color(0xFF3F2845),
-    tertiaryContainer = Color(0xFF563E5D),
-    onTertiaryContainer = Color(0xFFF9D8FE),
-    background = Color(0xFF121318),
-    onBackground = Color(0xFFE3E2E6),
-    surface = Color(0xFF121318),
-    onSurface = Color(0xFFE3E2E6),
-    surfaceVariant = Color(0xFF44474F),
-    onSurfaceVariant = Color(0xFFC4C6D0),
-    surfaceContainerLowest = Color(0xFF0D0E13),
-    surfaceContainerLow = Color(0xFF1A1B20),
-    surfaceContainer = Color(0xFF1E1F25),
-    surfaceContainerHigh = Color(0xFF282A2F),
-    surfaceContainerHighest = Color(0xFF33353A),
-    outline = Color(0xFF8E9099),
-    outlineVariant = Color(0xFF44474F),
-)
-
-private fun ColorScheme.toAmoled(): ColorScheme = copy(
+internal fun ColorScheme.toAmoled(): ColorScheme = copy(
     background = Color.Black,
     surface = Color.Black,
     surfaceContainerLowest = Color.Black,
@@ -138,84 +81,53 @@ private fun ColorScheme.toAmoled(): ColorScheme = copy(
     surfaceContainerHighest = Color(0xFF23252C),
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 val IronKeyShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(18.dp),
     large = RoundedCornerShape(24.dp),
+    largeIncreased = RoundedCornerShape(28.dp),
     extraLarge = RoundedCornerShape(32.dp),
+    extraLargeIncreased = RoundedCornerShape(36.dp),
+    extraExtraLarge = RoundedCornerShape(48.dp),
 )
 
-val IronKeyTypography = Typography(
-    displaySmall = TextStyle(
-        fontFamily = GoogleSansFlex,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 36.sp,
-        lineHeight = 44.sp,
-        letterSpacing = 0.sp,
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = GoogleSansFlex,
-        fontWeight = FontWeight.Bold,
-        fontSize = 28.sp,
-        lineHeight = 36.sp,
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = GoogleSansFlex,
-        fontWeight = FontWeight.Bold,
-        fontSize = 24.sp,
-        lineHeight = 32.sp,
-    ),
-    titleLarge = TextStyle(
-        fontFamily = GoogleSansFlex,
-        fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-    ),
-    titleMedium = TextStyle(
-        fontFamily = GoogleSansFlex,
-        fontWeight = FontWeight.Bold,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = GoogleSansFlex,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = GoogleSansFlex,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-    ),
-    labelLarge = TextStyle(
-        fontFamily = GoogleSansFlex,
-        fontWeight = FontWeight.Medium,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-    ),
-).let { typography ->
-    typography.copy(
-        displayLarge = typography.displayLarge.copy(fontFamily = GoogleSansFlex),
-        displayMedium = typography.displayMedium.copy(fontFamily = GoogleSansFlex),
-        displaySmall = typography.displaySmall.copy(fontFamily = GoogleSansFlex),
-        headlineLarge = typography.headlineLarge.copy(
-            fontFamily = GoogleSansFlex,
-            fontWeight = FontWeight.Bold,
-        ),
-        headlineMedium = typography.headlineMedium.copy(fontFamily = GoogleSansFlex),
-        headlineSmall = typography.headlineSmall.copy(fontFamily = GoogleSansFlex),
-        titleLarge = typography.titleLarge.copy(fontFamily = GoogleSansFlex),
-        titleMedium = typography.titleMedium.copy(fontFamily = GoogleSansFlex),
-        titleSmall = typography.titleSmall.copy(fontFamily = GoogleSansFlex),
-        bodyLarge = typography.bodyLarge.copy(fontFamily = GoogleSansFlex),
-        bodyMedium = typography.bodyMedium.copy(fontFamily = GoogleSansFlex),
-        bodySmall = typography.bodySmall.copy(fontFamily = GoogleSansFlex),
-        labelLarge = typography.labelLarge.copy(fontFamily = GoogleSansFlex),
-        labelMedium = typography.labelMedium.copy(fontFamily = GoogleSansFlex),
-        labelSmall = typography.labelSmall.copy(fontFamily = GoogleSansFlex),
+private fun TextStyle.flex(family: FontFamily, weight: FontWeight) = copy(fontFamily = family, fontWeight = weight)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+val IronKeyTypography = Typography().run {
+    copy(
+        displayLarge = displayLarge.flex(FlexDisplay, FontWeight.SemiBold),
+        displayMedium = displayMedium.flex(FlexDisplay, FontWeight.SemiBold),
+        displaySmall = displaySmall.flex(FlexDisplay, FontWeight.SemiBold),
+        headlineLarge = headlineLarge.flex(FlexDisplay, FontWeight.Bold),
+        headlineMedium = headlineMedium.flex(FlexDisplay, FontWeight.Bold),
+        headlineSmall = headlineSmall.flex(FlexDisplay, FontWeight.Bold),
+        titleLarge = titleLarge.flex(FlexTitle, FontWeight.Bold),
+        titleMedium = titleMedium.flex(FlexTitle, FontWeight.SemiBold),
+        titleSmall = titleSmall.flex(FlexTitle, FontWeight.SemiBold),
+        bodyLarge = bodyLarge.flex(FlexText, FontWeight.Normal),
+        bodyMedium = bodyMedium.flex(FlexText, FontWeight.Normal),
+        bodySmall = bodySmall.flex(FlexText, FontWeight.Normal),
+        labelLarge = labelLarge.flex(FlexText, FontWeight.Medium),
+        labelMedium = labelMedium.flex(FlexText, FontWeight.Medium),
+        labelSmall = labelSmall.flex(FlexText, FontWeight.Medium),
+        displayLargeEmphasized = displayLargeEmphasized.flex(FlexDisplay, FontWeight.Bold),
+        displayMediumEmphasized = displayMediumEmphasized.flex(FlexDisplay, FontWeight.Bold),
+        displaySmallEmphasized = displaySmallEmphasized.flex(FlexDisplay, FontWeight.Bold),
+        headlineLargeEmphasized = headlineLargeEmphasized.flex(FlexDisplay, FontWeight.ExtraBold),
+        headlineMediumEmphasized = headlineMediumEmphasized.flex(FlexDisplay, FontWeight.ExtraBold),
+        headlineSmallEmphasized = headlineSmallEmphasized.flex(FlexDisplay, FontWeight.ExtraBold),
+        titleLargeEmphasized = titleLargeEmphasized.flex(FlexTitle, FontWeight.ExtraBold),
+        titleMediumEmphasized = titleMediumEmphasized.flex(FlexTitle, FontWeight.Bold),
+        titleSmallEmphasized = titleSmallEmphasized.flex(FlexTitle, FontWeight.Bold),
+        bodyLargeEmphasized = bodyLargeEmphasized.flex(FlexText, FontWeight.Medium),
+        bodyMediumEmphasized = bodyMediumEmphasized.flex(FlexText, FontWeight.Medium),
+        bodySmallEmphasized = bodySmallEmphasized.flex(FlexText, FontWeight.Medium),
+        labelLargeEmphasized = labelLargeEmphasized.flex(FlexText, FontWeight.Bold),
+        labelMediumEmphasized = labelMediumEmphasized.flex(FlexText, FontWeight.Bold),
+        labelSmallEmphasized = labelSmallEmphasized.flex(FlexText, FontWeight.Bold),
     )
 }
 
@@ -235,11 +147,12 @@ fun IronKeyTheme(
     }
 
     val context = LocalContext.current
-    val baseScheme = when {
-        themeSeed == "dynamic" && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (useDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        else -> seededColorScheme(useDark, themeSeed)
+    val baseScheme = if (
+        themeSeed == "dynamic" && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    ) {
+        if (useDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else {
+        remember(useDark, themeSeed) { seededColorScheme(useDark, themeSeed) }
     }
 
     val targetScheme = if (themeMode == ThemeMode.AMOLED) baseScheme.toAmoled() else baseScheme
@@ -264,49 +177,47 @@ fun IronKeyTheme(
     )
 }
 
+/** Cross-fades every themed role so switching palette or mode never flashes. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ColorScheme.animated(): ColorScheme {
-    val spec = tween<Color>(durationMillis = 320)
+    val spec = remember { MotionScheme.expressive().slowEffectsSpec<Color>() }
+
+    @Composable
+    fun Color.fade(): Color = animateColorAsState(this, spec, label = "themeColor").value
+
     return copy(
-        primary = animateColorAsState(primary, spec, label = "primary").value,
-        onPrimary = animateColorAsState(onPrimary, spec, label = "onPrimary").value,
-        primaryContainer = animateColorAsState(primaryContainer, spec, label = "primaryContainer").value,
-        onPrimaryContainer = animateColorAsState(onPrimaryContainer, spec, label = "onPrimaryContainer").value,
-        secondary = animateColorAsState(secondary, spec, label = "secondary").value,
-        onSecondary = animateColorAsState(onSecondary, spec, label = "onSecondary").value,
-        secondaryContainer = animateColorAsState(secondaryContainer, spec, label = "secondaryContainer").value,
-        onSecondaryContainer = animateColorAsState(onSecondaryContainer, spec, label = "onSecondaryContainer").value,
-        tertiary = animateColorAsState(tertiary, spec, label = "tertiary").value,
-        onTertiary = animateColorAsState(onTertiary, spec, label = "onTertiary").value,
-        tertiaryContainer = animateColorAsState(tertiaryContainer, spec, label = "tertiaryContainer").value,
-        onTertiaryContainer = animateColorAsState(onTertiaryContainer, spec, label = "onTertiaryContainer").value,
-        background = animateColorAsState(background, spec, label = "background").value,
-        onBackground = animateColorAsState(onBackground, spec, label = "onBackground").value,
-        surface = animateColorAsState(surface, spec, label = "surface").value,
-        onSurface = animateColorAsState(onSurface, spec, label = "onSurface").value,
-        surfaceVariant = animateColorAsState(surfaceVariant, spec, label = "surfaceVariant").value,
-        onSurfaceVariant = animateColorAsState(onSurfaceVariant, spec, label = "onSurfaceVariant").value,
-        surfaceContainerLowest = animateColorAsState(
-            surfaceContainerLowest,
-            spec,
-            label = "surfaceContainerLowest",
-        ).value,
-        surfaceContainerLow = animateColorAsState(
-            surfaceContainerLow,
-            spec,
-            label = "surfaceContainerLow",
-        ).value,
-        surfaceContainer = animateColorAsState(surfaceContainer, spec, label = "surfaceContainer").value,
-        surfaceContainerHigh = animateColorAsState(
-            surfaceContainerHigh,
-            spec,
-            label = "surfaceContainerHigh",
-        ).value,
-        surfaceContainerHighest = animateColorAsState(
-            surfaceContainerHighest,
-            spec,
-            label = "surfaceContainerHighest",
-        ).value,
+        primary = primary.fade(),
+        onPrimary = onPrimary.fade(),
+        primaryContainer = primaryContainer.fade(),
+        onPrimaryContainer = onPrimaryContainer.fade(),
+        inversePrimary = inversePrimary.fade(),
+        secondary = secondary.fade(),
+        onSecondary = onSecondary.fade(),
+        secondaryContainer = secondaryContainer.fade(),
+        onSecondaryContainer = onSecondaryContainer.fade(),
+        tertiary = tertiary.fade(),
+        onTertiary = onTertiary.fade(),
+        tertiaryContainer = tertiaryContainer.fade(),
+        onTertiaryContainer = onTertiaryContainer.fade(),
+        background = background.fade(),
+        onBackground = onBackground.fade(),
+        surface = surface.fade(),
+        onSurface = onSurface.fade(),
+        surfaceVariant = surfaceVariant.fade(),
+        onSurfaceVariant = onSurfaceVariant.fade(),
+        surfaceTint = surfaceTint.fade(),
+        inverseSurface = inverseSurface.fade(),
+        inverseOnSurface = inverseOnSurface.fade(),
+        outline = outline.fade(),
+        outlineVariant = outlineVariant.fade(),
+        surfaceBright = surfaceBright.fade(),
+        surfaceDim = surfaceDim.fade(),
+        surfaceContainerLowest = surfaceContainerLowest.fade(),
+        surfaceContainerLow = surfaceContainerLow.fade(),
+        surfaceContainer = surfaceContainer.fade(),
+        surfaceContainerHigh = surfaceContainerHigh.fade(),
+        surfaceContainerHighest = surfaceContainerHighest.fade(),
     )
 }
 
@@ -455,38 +366,115 @@ private val DefaultPalette = PaletteColors(
     darkOnContainer = Color(0xFFDCE5FF),
 )
 
+/**
+ * Builds a full expressive scheme around a curated primary. The primary roles stay hand-picked; the
+ * secondary, tertiary and surface roles are derived from its hue so each palette gets real accent
+ * contrast and tinted surfaces rather than one repeated colour.
+ */
 internal fun seededColorScheme(dark: Boolean, seed: String): ColorScheme {
     val colors = SeedPalettes[seed] ?: DefaultPalette
+    val hue = colors.lightPrimary.labHue()
+    val secondary = TonalRamp(hue, chroma = 20f)
+    val tertiary = TonalRamp(hue + TERTIARY_HUE_SHIFT, chroma = 36f)
+    val neutral = TonalRamp(hue, chroma = 4f)
+    val variant = TonalRamp(hue, chroma = 8f)
     return if (dark) {
-        DarkColorScheme.copy(
+        darkColorScheme(
             primary = colors.darkPrimary,
             onPrimary = colors.darkOnPrimary,
             primaryContainer = colors.darkContainer,
-            onPrimaryContainer = Color(0xFFFFFFFF),
-            secondary = colors.darkPrimary,
-            onSecondary = colors.darkOnPrimary,
-            secondaryContainer = colors.darkContainer,
-            onSecondaryContainer = Color(0xFFFFFFFF),
-            tertiary = colors.darkPrimary,
-            onTertiary = colors.darkOnPrimary,
-            tertiaryContainer = colors.darkContainer,
-            onTertiaryContainer = Color(0xFFFFFFFF),
+            onPrimaryContainer = colors.darkOnContainer,
+            inversePrimary = colors.lightPrimary,
+            secondary = secondary[80],
+            onSecondary = secondary[20],
+            secondaryContainer = secondary[30],
+            onSecondaryContainer = secondary[92],
+            tertiary = tertiary[80],
+            onTertiary = tertiary[20],
+            tertiaryContainer = tertiary[30],
+            onTertiaryContainer = tertiary[92],
+            background = neutral[6],
+            onBackground = neutral[90],
+            surface = neutral[6],
+            onSurface = neutral[90],
+            surfaceVariant = variant[30],
+            onSurfaceVariant = variant[80],
+            surfaceTint = colors.darkPrimary,
+            inverseSurface = neutral[90],
+            inverseOnSurface = neutral[20],
+            outline = variant[60],
+            outlineVariant = variant[30],
+            surfaceBright = neutral[24],
+            surfaceDim = neutral[6],
+            surfaceContainerLowest = neutral[4],
+            surfaceContainerLow = neutral[10],
+            surfaceContainer = neutral[12],
+            surfaceContainerHigh = neutral[17],
+            surfaceContainerHighest = neutral[22],
         )
     } else {
-        LightColorScheme.copy(
+        lightColorScheme(
             primary = colors.lightPrimary,
             onPrimary = colors.lightOnPrimary,
             primaryContainer = colors.lightContainer,
             onPrimaryContainer = colors.lightOnContainer,
-            secondary = colors.lightPrimary,
-            onSecondary = colors.lightOnPrimary,
-            secondaryContainer = colors.lightContainer,
-            onSecondaryContainer = colors.lightOnContainer,
-            tertiary = colors.lightPrimary,
-            onTertiary = colors.lightOnPrimary,
-            tertiaryContainer = colors.lightContainer,
-            onTertiaryContainer = colors.lightOnContainer,
+            inversePrimary = colors.darkPrimary,
+            secondary = secondary[40],
+            onSecondary = secondary[100],
+            secondaryContainer = secondary[90],
+            onSecondaryContainer = secondary[15],
+            tertiary = tertiary[40],
+            onTertiary = tertiary[100],
+            tertiaryContainer = tertiary[90],
+            onTertiaryContainer = tertiary[15],
+            background = neutral[98],
+            onBackground = neutral[10],
+            surface = neutral[98],
+            onSurface = neutral[10],
+            surfaceVariant = variant[90],
+            onSurfaceVariant = variant[30],
+            surfaceTint = colors.lightPrimary,
+            inverseSurface = neutral[20],
+            inverseOnSurface = neutral[95],
+            outline = variant[50],
+            outlineVariant = variant[80],
+            surfaceBright = neutral[98],
+            surfaceDim = neutral[87],
+            surfaceContainerLowest = neutral[100],
+            surfaceContainerLow = neutral[96],
+            surfaceContainer = neutral[94],
+            surfaceContainerHigh = neutral[92],
+            surfaceContainerHighest = neutral[90],
         )
+    }
+}
+
+private const val TERTIARY_HUE_SHIFT = 60f
+
+private fun Color.labHue(): Float {
+    val lab = convert(ColorSpaces.CieLab)
+    return Math.toDegrees(atan2(lab.blue, lab.green).toDouble()).toFloat()
+}
+
+/** Tones (0 = black, 100 = white) of one hue, reducing chroma only where sRGB cannot show it. */
+private class TonalRamp(hueDegrees: Float, private val chroma: Float) {
+    private val hue = Math.toRadians(hueDegrees.toDouble()).toFloat()
+
+    operator fun get(tone: Int): Color {
+        var c = chroma
+        while (c > 0f) {
+            val color = lab(tone, c).convert(ColorSpaces.ExtendedSrgb)
+            if (listOf(color.red, color.green, color.blue).all { it in GAMUT }) break
+            c -= 1f
+        }
+        return lab(tone, c.coerceAtLeast(0f)).convert(ColorSpaces.Srgb)
+    }
+
+    private fun lab(tone: Int, c: Float) =
+        Color(tone.toFloat(), c * cos(hue), c * sin(hue), colorSpace = ColorSpaces.CieLab)
+
+    private companion object {
+        val GAMUT = -0.002f..1.002f
     }
 }
 

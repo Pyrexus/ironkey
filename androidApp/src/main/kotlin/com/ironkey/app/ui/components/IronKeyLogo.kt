@@ -12,23 +12,26 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -48,9 +51,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.ironkey.app.R
 import kotlinx.coroutines.delay
@@ -164,6 +167,9 @@ fun SplashLogoTransitionOverlay(
     }
 }
 
+private data class NavTab(val selectedIcon: Int, val icon: Int, val labelRes: Int)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GlidingNavPill(
     pagerState: PagerState,
@@ -172,25 +178,25 @@ fun GlidingNavPill(
 ) {
     val pageProgress = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f)
     val tabs = listOf(
-        R.drawable.ic_shield to R.string.nav_accounts,
-        R.drawable.ic_settings to R.string.nav_settings,
+        NavTab(R.drawable.ic_shield, R.drawable.ic_shield_outline, R.string.nav_accounts),
+        NavTab(R.drawable.ic_settings, R.drawable.ic_settings_outline, R.string.nav_settings),
     )
+    val spatial = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
+    val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
 
-    Surface(
-        modifier = modifier.height(58.dp),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 6.dp,
-        shadowElevation = 8.dp,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+    HorizontalFloatingToolbar(
+        expanded = true,
+        modifier = modifier,
+        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+            toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
+        contentPadding = PaddingValues(6.dp),
     ) {
         BoxWithConstraints(
             modifier = Modifier
-                .width(276.dp)
-                .padding(5.dp),
+                .width(272.dp)
+                .height(52.dp)
+                .selectableGroup(),
         ) {
             val tabWidth = maxWidth / tabs.size
             val density = LocalDensity.current
@@ -202,18 +208,18 @@ fun GlidingNavPill(
                     .fillMaxHeight()
                     .offset { IntOffset((tabWidthPx * pageProgress).roundToInt(), 0) }
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(MaterialTheme.colorScheme.primary),
             )
 
             Row(modifier = Modifier.fillMaxSize()) {
-                tabs.forEachIndexed { index, (iconRes, labelRes) ->
+                tabs.forEachIndexed { index, tab ->
                     val activeWeight = (1f - abs(pageProgress - index)).coerceIn(0f, 1f)
                     val contentColor = lerp(
                         MaterialTheme.colorScheme.onSurfaceVariant,
-                        MaterialTheme.colorScheme.onPrimaryContainer,
+                        MaterialTheme.colorScheme.onPrimary,
                         activeWeight,
                     )
-                    val iconScale = 1f + 0.06f * activeWeight
+                    val iconScale = 1f + 0.08f * activeWeight
                     val isSelected = activeWeight > 0.5f
 
                     Row(
@@ -221,9 +227,8 @@ fun GlidingNavPill(
                             .weight(1f)
                             .fillMaxHeight()
                             .clip(CircleShape)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
+                            .selectable(
+                                selected = isSelected,
                                 role = Role.Tab,
                                 onClick = { onSelectTab(index) },
                             ),
@@ -231,11 +236,11 @@ fun GlidingNavPill(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            painter = painterResource(iconRes),
-                            contentDescription = stringResource(labelRes),
+                            painter = painterResource(if (isSelected) tab.selectedIcon else tab.icon),
+                            contentDescription = stringResource(tab.labelRes),
                             tint = contentColor,
                             modifier = Modifier
-                                .size(19.dp)
+                                .size(22.dp)
                                 .graphicsLayer {
                                     scaleX = iconScale
                                     scaleY = iconScale
@@ -245,19 +250,18 @@ fun GlidingNavPill(
                             visible = isSelected,
                             enter = expandHorizontally(
                                 expandFrom = Alignment.Start,
-                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            ) + fadeIn(animationSpec = tween(durationMillis = 120)),
+                                animationSpec = spatial,
+                            ) + fadeIn(effects),
                             exit = shrinkHorizontally(
                                 shrinkTowards = Alignment.Start,
-                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            ) + fadeOut(animationSpec = tween(durationMillis = 100)),
+                                animationSpec = spatial,
+                            ) + fadeOut(effects),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = stringResource(labelRes),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
+                                    text = stringResource(tab.labelRes),
+                                    style = MaterialTheme.typography.labelLargeEmphasized,
                                     color = contentColor,
                                     maxLines = 1,
                                     modifier = Modifier.clearAndSetSemantics {},

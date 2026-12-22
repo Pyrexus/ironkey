@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -104,7 +103,7 @@ class DemoScreenshotsTest : KoinComponent {
         composeRule.waitForIdle()
 
         // Settings Light (Ocean/Blue)
-        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithContentDescription("Settings").performClick()
         composeRule.waitForIdle()
         Thread.sleep(400)
         saveScreenshot("04-settings.png")
@@ -126,13 +125,13 @@ class DemoScreenshotsTest : KoinComponent {
             settingsRepository.setThemeMode(mode)
             settingsRepository.setThemeSeed(seed)
         }
-        composeRule.onNodeWithText("Accounts").performClick()
+        composeRule.onNodeWithContentDescription("Accounts").performClick()
         composeRule.waitForIdle()
         Thread.sleep(500)
         saveScreenshot(accountsFile)
 
         if (settingsFile != null) {
-            composeRule.onNodeWithText("Settings").performClick()
+            composeRule.onNodeWithContentDescription("Settings").performClick()
             composeRule.waitForIdle()
             Thread.sleep(500)
             saveScreenshot(settingsFile)

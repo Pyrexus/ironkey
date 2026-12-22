@@ -19,43 +19,43 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -85,7 +85,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -99,12 +98,18 @@ import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.ironkey.app.R
+import com.ironkey.app.ui.components.MorphButton
+import com.ironkey.app.ui.components.ShapedIcon
 import kotlinx.coroutines.delay
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 private val ScannerSuccessGreen = Color(0xFF2EBD85)
+private val OnScannerSuccess = Color(0xFF00210F)
+
+/** How far the viewfinder sits above the vertical centre, leaving room for the controls. */
+private val ViewfinderLift = 28.dp
 
 @Composable
 fun QrScannerScreen(
@@ -154,6 +159,7 @@ fun QrScannerScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CameraPermissionPrompt(
     onRequestPermission: () -> Unit,
@@ -167,8 +173,9 @@ private fun CameraPermissionPrompt(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        IconButton(
+        FilledTonalIconButton(
             onClick = onBack,
+            shapes = IconButtonDefaults.shapes(),
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(12.dp),
@@ -179,37 +186,22 @@ private fun CameraPermissionPrompt(
             )
         }
 
-        Card(
+        Surface(
             modifier = Modifier
                 .align(Alignment.Center)
                 .padding(24.dp),
-            shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
+            shape = MaterialTheme.shapes.extraLargeIncreased,
+            color = MaterialTheme.colorScheme.surfaceContainer,
         ) {
             Column(
                 modifier = Modifier.padding(28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(56.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_qr_code_scanner),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(28.dp),
-                        )
-                    }
-                }
+                ShapedIcon(iconRes = R.drawable.ic_qr_code_scanner, size = 96.dp)
                 Text(
                     text = stringResource(R.string.camera_permission_title),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
                     textAlign = TextAlign.Center,
                 )
                 Text(
@@ -219,29 +211,26 @@ private fun CameraPermissionPrompt(
                     textAlign = TextAlign.Center,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Button(
+                MorphButton(
+                    text = stringResource(R.string.grant_camera_permission),
                     onClick = onRequestPermission,
+                    height = ButtonDefaults.MediumContainerHeight,
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.grant_camera_permission))
-                }
-                FilledTonalButton(
+                )
+                MorphButton(
+                    text = stringResource(R.string.pick_image),
                     onClick = onPickImage,
+                    iconRes = R.drawable.ic_photo_library,
+                    height = ButtonDefaults.MediumContainerHeight,
+                    colors = ButtonDefaults.filledTonalButtonColors(),
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_photo_library),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.pick_image))
-                }
+                )
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CameraQrScannerContent(
     onQrDetected: (String) -> QrScanOutcome,
@@ -262,14 +251,15 @@ private fun CameraQrScannerContent(
     var scanSucceeded by remember { mutableStateOf(false) }
     var batchPulseCount by remember { mutableIntStateOf(0) }
 
-    val checkmarkProgress = remember { Animatable(0f) }
+    val successScale = remember { Animatable(0f) }
+    val motion = MaterialTheme.motionScheme
 
     LaunchedEffect(scanSucceeded) {
         if (scanSucceeded) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            checkmarkProgress.animateTo(
+            successScale.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing),
+                animationSpec = motion.defaultSpatialSpec(),
             )
             delay(260L)
             onSuccessAnimationFinished()
@@ -346,9 +336,31 @@ private fun CameraQrScannerContent(
 
         ScannerViewfinderOverlay(
             scanSucceeded = scanSucceeded,
-            checkmarkProgress = checkmarkProgress.value,
             modifier = Modifier.fillMaxSize(),
         )
+
+        if (scanSucceeded) {
+            Surface(
+                shape = MaterialShapes.Cookie9Sided.toShape(),
+                color = ScannerSuccessGreen,
+                contentColor = OnScannerSuccess,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset(y = -ViewfinderLift)
+                    .size(88.dp)
+                    .graphicsLayer {
+                        scaleX = successScale.value
+                        scaleY = successScale.value
+                        rotationZ = (1f - successScale.value) * -90f
+                    },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    modifier = Modifier.padding(20.dp),
+                )
+            }
+        }
 
         // Top floating M3 bar
         Row(
@@ -360,30 +372,18 @@ private fun CameraQrScannerContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Surface(
-                shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.52f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.navigate_back),
-                        tint = Color.White,
-                    )
-                }
+            FilledTonalIconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_back),
+                    contentDescription = stringResource(R.string.navigate_back),
+                )
             }
 
-            Surface(
-                shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.52f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
-            ) {
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
                 Text(
                     text = stringResource(R.string.scanner_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
                 )
             }
 
@@ -402,15 +402,16 @@ private fun CameraQrScannerContent(
         ) {
             AnimatedVisibility(
                 visible = scanSucceeded,
-                enter = fadeIn() + scaleIn(
+                enter = fadeIn(motion.defaultEffectsSpec()) + scaleIn(
                     initialScale = 0.85f,
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                    animationSpec = motion.defaultSpatialSpec(),
                 ),
                 exit = fadeOut(),
             ) {
                 Surface(
                     shape = CircleShape,
                     color = ScannerSuccessGreen,
+                    contentColor = OnScannerSuccess,
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
@@ -420,14 +421,11 @@ private fun CameraQrScannerContent(
                         Icon(
                             painter = painterResource(R.drawable.ic_check),
                             contentDescription = null,
-                            tint = Color.White,
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
                             text = stringResource(R.string.scanner_success),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
+                            style = MaterialTheme.typography.labelLargeEmphasized,
                         )
                     }
                 }
@@ -435,9 +433,8 @@ private fun CameraQrScannerContent(
 
             if (!scanSucceeded) {
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = Color.Black.copy(alpha = 0.58f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     Column(
                         modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
@@ -446,8 +443,7 @@ private fun CameraQrScannerContent(
                     ) {
                         Text(
                             text = stringResource(R.string.scanner_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.92f),
+                            style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center,
                         )
                         if (!progressText.isNullOrBlank()) {
@@ -457,8 +453,7 @@ private fun CameraQrScannerContent(
                             ) {
                                 Text(
                                     text = progressText,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
+                                    style = MaterialTheme.typography.labelMediumEmphasized,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -469,66 +464,40 @@ private fun CameraQrScannerContent(
                 }
             }
 
-            // Torch + Gallery floating M3 pill toolbar
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
-                tonalElevation = 6.dp,
-                shadowElevation = 8.dp,
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                ),
+            // Torch + Gallery floating toolbar
+            HorizontalFloatingToolbar(
+                expanded = true,
+                colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (hasTorch) {
-                        FilledTonalButton(
-                            onClick = {
-                                val next = !torchEnabled
-                                torchEnabled = next
-                                camera?.cameraControl?.enableTorch(next)
-                            },
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(
-                                    if (torchEnabled) R.drawable.ic_flashlight_on else R.drawable.ic_flashlight_off,
-                                ),
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(
-                                    if (torchEnabled) R.string.scanner_torch_on else R.string.scanner_torch_off,
-                                ),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                        }
-                    }
-
-                    FilledTonalButton(
-                        onClick = onPickImage,
-                        shape = CircleShape,
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                if (hasTorch) {
+                    ToggleButton(
+                        checked = torchEnabled,
+                        onCheckedChange = { next ->
+                            torchEnabled = next
+                            camera?.cameraControl?.enableTorch(next)
+                        },
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_photo_library),
+                            painter = painterResource(
+                                if (torchEnabled) R.drawable.ic_flashlight_on else R.drawable.ic_flashlight_off,
+                            ),
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(ButtonDefaults.IconSize),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
                         Text(
-                            text = stringResource(R.string.scanner_gallery),
-                            style = MaterialTheme.typography.labelLarge,
+                            stringResource(
+                                if (torchEnabled) R.string.scanner_torch_on else R.string.scanner_torch_off,
+                            ),
                         )
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
                 }
+                MorphButton(
+                    text = stringResource(R.string.scanner_gallery),
+                    onClick = onPickImage,
+                    iconRes = R.drawable.ic_photo_library,
+                )
             }
         }
     }
@@ -537,7 +506,6 @@ private fun CameraQrScannerContent(
 @Composable
 private fun ScannerViewfinderOverlay(
     scanSucceeded: Boolean,
-    checkmarkProgress: Float,
     modifier: Modifier = Modifier,
 ) {
     val infinite = rememberInfiniteTransition(label = "scanner")
@@ -573,7 +541,7 @@ private fun ScannerViewfinderOverlay(
     ) {
         val frameSide = (minOf(size.width, size.height) * 0.70f).coerceAtMost(284.dp.toPx())
         val left = (size.width - frameSide) / 2f
-        val top = (size.height - frameSide) / 2f - 28.dp.toPx()
+        val top = (size.height - frameSide) / 2f - ViewfinderLift.toPx()
         val rect = Rect(left, top, left + frameSide, top + frameSide)
         val cornerRadius = 28.dp.toPx()
 
@@ -644,17 +612,12 @@ private fun ScannerViewfinderOverlay(
                 cap = StrokeCap.Round,
             )
         } else {
-            // Success tint & animated checkmark inside viewfinder
+            // Success tint inside viewfinder; the check badge is composed on top
             drawRoundRect(
                 color = ScannerSuccessGreen.copy(alpha = 0.16f),
                 topLeft = rect.topLeft,
                 size = rect.size,
                 cornerRadius = CornerRadius(cornerRadius, cornerRadius),
-            )
-            drawSuccessBadge(
-                center = rect.center,
-                radius = 36.dp.toPx(),
-                progress = checkmarkProgress,
             )
         }
     }
@@ -701,40 +664,6 @@ private fun DrawScope.drawCornerBrackets(
     )
     corners.forEach { path ->
         drawPath(path = path, color = color, style = stroke)
-    }
-}
-
-private fun DrawScope.drawSuccessBadge(
-    center: Offset,
-    radius: Float,
-    progress: Float,
-) {
-    val badgeScale = (0.6f + 0.4f * progress).coerceIn(0f, 1f)
-    drawCircle(
-        color = ScannerSuccessGreen,
-        radius = radius * badgeScale,
-        center = center,
-    )
-    val p1 = Offset(center.x - radius * 0.36f, center.y + radius * 0.02f)
-    val p2 = Offset(center.x - radius * 0.08f, center.y + radius * 0.30f)
-    val p3 = Offset(center.x + radius * 0.40f, center.y - radius * 0.24f)
-
-    val stroke = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-    val firstSeg = (progress / 0.45f).coerceIn(0f, 1f)
-    val secondSeg = ((progress - 0.45f) / 0.55f).coerceIn(0f, 1f)
-    if (firstSeg > 0f) {
-        val mid = Offset(
-            p1.x + (p2.x - p1.x) * firstSeg,
-            p1.y + (p2.y - p1.y) * firstSeg,
-        )
-        drawLine(color = Color.White, start = p1, end = mid, strokeWidth = stroke.width, cap = StrokeCap.Round)
-    }
-    if (secondSeg > 0f) {
-        val end = Offset(
-            p2.x + (p3.x - p2.x) * secondSeg,
-            p2.y + (p3.y - p2.y) * secondSeg,
-        )
-        drawLine(color = Color.White, start = p2, end = end, strokeWidth = stroke.width, cap = StrokeCap.Round)
     }
 }
 
