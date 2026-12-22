@@ -244,7 +244,7 @@ fun <T> ConnectedChoiceGroup(
                     options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
-                colors = ToggleButtonDefaults.toggleButtonColors(
+                colors = ToggleButtonDefaults.colors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 ),
                 contentPadding = PaddingValues(horizontal = if (fillWidth) 8.dp else 16.dp),
