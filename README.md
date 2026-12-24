@@ -43,16 +43,6 @@ Scan a QR code, and your codes are ready.
     <td align="center"><sub>Settings · Rose</sub></td>
     <td align="center"><sub>Import / Export</sub></td>
   </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/03-accounts-list.webp" width="220" alt="Accounts (Light · Ocean)"></td>
-    <td align="center"><img src="docs/screenshots/06-accounts-dark-violet.webp" width="220" alt="Accounts (Dark · Iris)"></td>
-    <td align="center"><img src="docs/screenshots/08-accounts-amoled-jade.webp" width="220" alt="Accounts (AMOLED · Jade)"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Light · Ocean</sub></td>
-    <td align="center"><sub>Dark · Iris</sub></td>
-    <td align="center"><sub>AMOLED · Jade</sub></td>
-  </tr>
 </table>
 
 ## Features
