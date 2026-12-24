@@ -19,7 +19,7 @@ No account. No cloud. No internet permission.
 <br>
 
 <p align="center">
-  <img src="docs/screenshots/hero.png" alt="IronKey on Android" width="100%">
+  <img src="docs/screenshots/hero.webp" alt="IronKey — Material 3 Expressive Offline Authenticator" width="100%">
 </p>
 
 <br>
@@ -34,6 +34,16 @@ Scan a QR code, and your codes are ready.
 
 <table>
   <tr>
+    <td align="center"><img src="docs/screenshots/accounts-expressive.webp" width="220" alt="Accounts (Material 3 Expressive)"></td>
+    <td align="center"><img src="docs/screenshots/settings-expressive.webp" width="220" alt="Settings (Dark · Rose)"></td>
+    <td align="center"><img src="docs/screenshots/import-export-expressive.webp" width="220" alt="Import / Export"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Accounts · Expressive</sub></td>
+    <td align="center"><sub>Settings · Rose</sub></td>
+    <td align="center"><sub>Import / Export</sub></td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/screenshots/03-accounts-list.webp" width="220" alt="Accounts (Light · Ocean)"></td>
     <td align="center"><img src="docs/screenshots/06-accounts-dark-violet.webp" width="220" alt="Accounts (Dark · Iris)"></td>
     <td align="center"><img src="docs/screenshots/08-accounts-amoled-jade.webp" width="220" alt="Accounts (AMOLED · Jade)"></td>
@@ -42,16 +52,6 @@ Scan a QR code, and your codes are ready.
     <td align="center"><sub>Light · Ocean</sub></td>
     <td align="center"><sub>Dark · Iris</sub></td>
     <td align="center"><sub>AMOLED · Jade</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/05-add-menu.webp" width="220" alt="Add account menu"></td>
-    <td align="center"><img src="docs/screenshots/04-settings.webp" width="220" alt="Settings (Light)"></td>
-    <td align="center"><img src="docs/screenshots/09-settings-amoled-jade.webp" width="220" alt="Settings (AMOLED · Jade)"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Add &amp; import menu</sub></td>
-    <td align="center"><sub>Themes &amp; security</sub></td>
-    <td align="center"><sub>AMOLED settings</sub></td>
   </tr>
 </table>
 
