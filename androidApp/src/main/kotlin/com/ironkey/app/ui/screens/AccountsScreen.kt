@@ -68,10 +68,12 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ironkey.app.R
 import com.ironkey.app.ui.AccountUiItem
@@ -182,7 +184,6 @@ fun AccountsScreen(
                 .padding(innerPadding)
                 .background(MaterialTheme.colorScheme.background),
         ) {
-            // Compact M3 Expressive header directly under the status bar — zero empty gap above IronKey
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -194,7 +195,7 @@ fun AccountsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IronKeyLogoMark(
@@ -205,22 +206,15 @@ fun AccountsScreen(
                             }
                             .alpha(if (hideLogoForSplash) 0f else 1f),
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.headlineMediumEmphasized,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(1.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.headlineMediumEmphasized,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(R.string.accounts_header_subtitle),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     if (state.accounts.isNotEmpty()) {
                         Surface(
                             shape = CircleShape,
@@ -458,15 +452,20 @@ private fun AccountSearchField(
 
     BackHandler(enabled = active) { active = false }
 
+    val lineHeight = MaterialTheme.typography.bodyLarge.lineHeight
+    val fieldHeight = with(LocalDensity.current) { maxOf(48.dp, lineHeight.toDp() + 24.dp) }
     Surface(modifier = modifier, shape = CircleShape, color = containerColor) {
         SearchBarDefaults.InputField(
             state = fieldState,
             onSearch = { active = false },
             expanded = active,
             onExpandedChange = { active = it },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(fieldHeight),
             placeholder = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(stringResource(R.string.search_hint_prefix))
                     AnimatedContent(
                         targetState = hintIndex,
@@ -482,6 +481,8 @@ private fun AccountSearchField(
                             text = stringResource(hintResources[idx]),
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

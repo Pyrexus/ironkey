@@ -3,8 +3,8 @@
     <style name="Theme.IronKey" parent="android:Theme.Material.Light.NoActionBar" />
 
     <style name="Theme.IronKey.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_ironkey_splash</item>
-        <item name="windowSplashScreenAnimationDuration">350</item>
         <item name="postSplashScreenTheme">@style/Theme.IronKey</item>
     </style>
 </resources>

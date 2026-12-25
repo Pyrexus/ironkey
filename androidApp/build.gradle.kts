@@ -28,7 +28,7 @@ android {
                 keyAlias = System.getenv("ironkey_KEY_ALIAS")
                 keyPassword = System.getenv("ironkey_KEY_PASSWORD")
             } else {
-                // Fallback to debug keystore for pre-release CI builds so APKs are installable for testing
+                // Local and pull request builds only. Publishing requires a persistent signing key.
                 initWith(getByName("debug"))
             }
         }
@@ -44,8 +44,22 @@ android {
                 "proguard-rules.pro",
             )
         }
+        create("github") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+        }
         debug {
             applicationIdSuffix = ".debug"
+        }
+    }
+
+    // Only the GitHub distribution compiles the updater or declares its permissions.
+    sourceSets {
+        listOf("debug", "release").forEach { name ->
+            getByName(name) {
+                kotlin.srcDir("src/offline/kotlin")
+                manifest.srcFile("src/offline/AndroidManifest.xml")
+            }
         }
     }
 
@@ -80,6 +94,11 @@ android {
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
     arg("room.incremental", "true")
+}
+
+// Room exports the same schema for each variant. Avoid concurrent reads of a partially written file.
+tasks.matching { it.name == "kspGithubKotlin" }.configureEach {
+    mustRunAfter("kspDebugKotlin", "kspReleaseKotlin")
 }
 
 dependencies {

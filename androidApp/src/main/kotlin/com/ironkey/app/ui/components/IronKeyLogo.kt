@@ -3,14 +3,11 @@ package com.ironkey.app.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,13 +25,11 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,9 +39,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -56,34 +54,28 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.ironkey.app.R
-import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+@Composable
+private fun shieldTint(): Color = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+    colorResource(android.R.color.white)
+} else {
+    MaterialTheme.colorScheme.onSurface
+}
 
 @Composable
 fun IronKeyLogoMark(
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
+    tint: Color = shieldTint(),
 ) {
-    val cornerRadius = size * 0.30f
-    Surface(
+    Icon(
+        painter = painterResource(R.drawable.ic_ironkey_mark),
+        contentDescription = null,
+        tint = tint,
         modifier = modifier.size(size),
-        shape = RoundedCornerShape(cornerRadius),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-        ),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                painter = painterResource(R.drawable.ic_ironkey_mark),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(size * 0.72f),
-            )
-        }
-    }
+    )
 }
 
 @Composable
@@ -93,76 +85,38 @@ fun SplashLogoTransitionOverlay(
     onFinished: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val progress = remember { Animatable(if (reduceMotion) 1f else 0f) }
-    val pulse = remember { Animatable(if (reduceMotion) 1f else 0.88f) }
-
+    val progress = remember { Animatable(0f) }
     LaunchedEffect(reduceMotion, targetBoundsInRoot != null) {
-        if (reduceMotion) {
-            onFinished()
-            return@LaunchedEffect
+        if (!reduceMotion) {
+            if (targetBoundsInRoot == null) return@LaunchedEffect
+            progress.animateTo(1f, tween(durationMillis = 520, easing = FastOutSlowInEasing))
         }
-        if (targetBoundsInRoot == null) return@LaunchedEffect
-
-        pulse.animateTo(
-            targetValue = 1f,
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessMediumLow,
-            ),
-        )
-        delay(90L)
-        progress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(
-                durationMillis = 440,
-                easing = FastOutSlowInEasing,
-            ),
-        )
         onFinished()
     }
+    if (reduceMotion) return
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val density = LocalDensity.current
-        val rootWidthPx = with(density) { maxWidth.toPx() }
-        val rootHeightPx = with(density) { maxHeight.toPx() }
-        val startSizeDp = 92.dp
-        val startSizePx = with(density) { startSizeDp.toPx() }
-        val startCenter = Offset(rootWidthPx / 2f, rootHeightPx / 2f)
-
-        val endCenter = targetBoundsInRoot?.center ?: Offset(
-            with(density) { 40.dp.toPx() },
-            with(density) { 64.dp.toPx() },
-        )
-        val endSizePx = targetBoundsInRoot?.width?.takeIf { it > 0f }
-            ?: with(density) { 38.dp.toPx() }
-
+    BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        // The system splash uses the same 112 dp drawable centered in its 288 dp icon slot.
+        val startSize = 112.dp
+        val startSizePx = with(LocalDensity.current) { startSize.toPx() }
+        val start = Offset(constraints.maxWidth / 2f, constraints.maxHeight / 2f)
+        val end = targetBoundsInRoot?.center ?: start
+        val endScale = (targetBoundsInRoot?.width ?: startSizePx) / startSizePx
         val t = progress.value
-        val bgAlpha = (1f - (t * 1.25f)).coerceIn(0f, 1f)
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background.copy(alpha = bgAlpha)),
+                .background(colorResource(R.color.splash_background).copy(alpha = 1f - t)),
         )
-
-        val currentCenterX = startCenter.x + (endCenter.x - startCenter.x) * t
-        val currentCenterY = startCenter.y + (endCenter.y - startCenter.y) * t
-        val targetScale = endSizePx / startSizePx
-        val currentScale = (1f + (targetScale - 1f) * t) * pulse.value
-
         IronKeyLogoMark(
-            size = startSizeDp,
-            modifier = Modifier
-                .offset {
-                    IntOffset(
-                        x = (currentCenterX - startSizePx / 2f).roundToInt(),
-                        y = (currentCenterY - startSizePx / 2f).roundToInt(),
-                    )
-                }
-                .graphicsLayer {
-                    scaleX = currentScale
-                    scaleY = currentScale
-                },
+            size = startSize,
+            tint = lerp(colorResource(R.color.splash_foreground), shieldTint(), t),
+            modifier = Modifier.graphicsLayer {
+                translationX = (end.x - start.x) * t
+                translationY = (end.y - start.y) * t
+                scaleX = 1f + (endScale - 1f) * t
+                scaleY = scaleX
+            },
         )
     }
 }

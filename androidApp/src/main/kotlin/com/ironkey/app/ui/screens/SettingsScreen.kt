@@ -79,6 +79,7 @@ import com.ironkey.app.ui.components.segmentColors
 import com.ironkey.app.ui.theme.ThemePaletteOption
 import com.ironkey.app.ui.theme.ThemePaletteOptions
 import com.ironkey.app.ui.theme.seededColorScheme
+import com.ironkey.app.update.updateSettings
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -848,6 +849,7 @@ private fun AboutSubScreen(
                 }
             }
         }
+        updateSettings()
         item {
             SegmentedColumn {
                 SegmentedActionItem(

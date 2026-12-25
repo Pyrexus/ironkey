@@ -4,7 +4,7 @@
     <string name="nav_accounts">Accounts</string>
     <string name="nav_settings">Settings</string>
     <string name="search_accounts_hint">Search issuer, account, or group</string>
-    <string name="search_hint_prefix">Search </string>
+    <string name="search_hint_prefix">Search</string>
     <string name="search_hint_issuer">issuer</string>
     <string name="search_hint_account">account</string>
     <string name="search_hint_group">group</string>
@@ -24,7 +24,6 @@
     <string name="import_duplicate">Duplicate</string>
     <string name="import_secrets_hidden">Secret keys stay hidden and are stored encrypted</string>
     <string name="import_selected">Import %1$d</string>
-    <string name="accounts_header_subtitle">Your secure codes, ready when you are</string>
     <string name="close_menu">Close menu</string>
     <string name="copied_code">Code copied (clears in %1$ds)</string>
     <string name="copied_code_no_clear">Code copied to clipboard</string>

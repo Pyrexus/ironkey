@@ -41,7 +41,9 @@ jobs:
         run: gradle :core:jvmTest --stacktrace
 
       - name: Run Android unit tests and lint
-        run: gradle :androidApp:testDebugUnitTest :androidApp:lintDebug --stacktrace
+        run: >-
+          gradle :androidApp:testDebugUnitTest
+          :androidApp:lintDebug :androidApp:lintGithub --stacktrace
 
       - name: Assemble Debug & Release APKs
         run: |
@@ -49,49 +51,10 @@ jobs:
             mkdir -p "$HOME/.android"
             keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
-          gradle :androidApp:assembleDebug :androidApp:assembleRelease --stacktrace
+          gradle :androidApp:assembleDebug :androidApp:assembleRelease :androidApp:assembleGithub --stacktrace
 
-      - name: Permission Gate (Fail if INTERNET permission present)
-        run: |
-          set -euo pipefail
-          MANIFEST="androidApp/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml"
-          if [ ! -f "$MANIFEST" ]; then
-            echo "::error::Merged release manifest not found at $MANIFEST"
-            exit 1
-          fi
-          if grep -q "android.permission.INTERNET" "$MANIFEST"; then
-            echo "::error::INTERNET permission detected in merged release manifest!"
-            grep -n "INTERNET" "$MANIFEST"
-            exit 1
-          fi
-          AAPT2=$(find "$ANDROID_HOME/build-tools" -name "aapt2" | sort -V | tail -n 1)
-          for apk in androidApp/build/outputs/apk/release/*.apk; do
-            if "$AAPT2" dump permissions "$apk" | grep -q "android.permission.INTERNET"; then
-              echo "::error::INTERNET permission detected in APK: $apk"
-              exit 1
-            fi
-          done
-          echo "Permission Gate PASSED: zero INTERNET permission in manifest and APKs." >> "$GITHUB_STEP_SUMMARY"
-
-      - name: APK Size Gate (< 5 MB)
-        run: |
-          set -euo pipefail
-          MAX_BYTES=5242880
-          echo "### Android Release APK Sizes" >> "$GITHUB_STEP_SUMMARY"
-          echo "| APK | Size (bytes) | Size (MB) | Status |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| --- | ---: | ---: | --- |" >> "$GITHUB_STEP_SUMMARY"
-          for apk in androidApp/build/outputs/apk/release/*.apk; do
-            SIZE=$(stat -c%s "$apk")
-            MB=$(awk "BEGIN {printf \"%.2f\", $SIZE / 1048576}")
-            NAME=$(basename "$apk")
-            if [ "$SIZE" -ge "$MAX_BYTES" ]; then
-              echo "| $NAME | $SIZE | ${MB} MB | FAIL (>= 5 MB) |" >> "$GITHUB_STEP_SUMMARY"
-              echo "::error::$NAME is $SIZE bytes (${MB} MB), exceeding 5 MB limit!"
-              exit 1
-            else
-              echo "| $NAME | $SIZE | ${MB} MB | PASS |" >> "$GITHUB_STEP_SUMMARY"
-            fi
-          done
+      - name: Check offline and GitHub APK permissions and size
+        run: bash .github/scripts/check-android-apks.sh
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -105,4 +68,11 @@ jobs:
         with:
           name: ironkey-release-apks
           path: androidApp/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Upload GitHub APKs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ironkey-github-apks
+          path: androidApp/build/outputs/apk/github/*.apk
           if-no-files-found: error
