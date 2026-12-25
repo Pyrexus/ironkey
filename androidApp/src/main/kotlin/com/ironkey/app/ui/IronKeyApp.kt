@@ -67,6 +67,7 @@ import com.ironkey.app.ui.screens.SettingsDestination
 import com.ironkey.app.ui.screens.SettingsScreen
 import com.ironkey.app.ui.screens.decodeQrFromBitmap
 import com.ironkey.app.ui.theme.IronKeyTheme
+import com.ironkey.app.update.UpdateHost
 import com.ironkey.core.migration.AuthenticatorImportParser
 import com.ironkey.core.migration.GoogleAuthMigrationParser
 import com.ironkey.core.model.OtpAccount
@@ -369,7 +370,7 @@ fun IronKeyApp(
                         ) {
                             HorizontalPager(
                                 state = pagerState,
-                                userScrollEnabled = settingsDestination == null,
+                                userScrollEnabled = splashCompleted && settingsDestination == null,
                                 modifier = Modifier.fillMaxSize(),
                             ) { page ->
                                 when (page) {
@@ -430,7 +431,7 @@ fun IronKeyApp(
                             }
 
                             AnimatedVisibility(
-                                visible = showNavPill,
+                                visible = showNavPill && (splashCompleted || reduceMotion),
                                 enter = fadeIn(motion.defaultEffectsSpec()) +
                                     slideInVertically(motion.defaultSpatialSpec()) { it },
                                 exit = fadeOut(motion.fastEffectsSpec()) +
@@ -460,10 +461,15 @@ fun IronKeyApp(
 
                     if (!splashCompleted) {
                         SplashLogoTransitionOverlay(
-                            targetBoundsInRoot = headerLogoBounds,
+                            targetBoundsInRoot = headerLogoBounds.takeUnless { state.isLoading },
                             reduceMotion = reduceMotion,
                             onFinished = { splashCompleted = true },
                         )
+                    } else if (!state.isLoading && !showManualDialog && !showPasteDialog && !showImportPreview &&
+                        actionTarget == null && editTarget == null && deleteTarget == null &&
+                        !showExportPasswordDialog && pendingImportUri == null
+                    ) {
+                        UpdateHost()
                     }
                 }
             }

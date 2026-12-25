@@ -8,7 +8,6 @@ on:
       tag:
         description: "Release tag (e.g. v0.1.0-alpha01)"
         required: true
-        default: "v0.1.0-alpha01"
 
 permissions:
   contents: write
@@ -18,6 +17,8 @@ jobs:
     name: Build & Publish Release
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
 
     steps:
       - name: Checkout repository
@@ -40,32 +41,37 @@ jobs:
           node-version: "22"
 
       - name: Run core & Android unit tests
-        run: gradle :core:jvmTest :androidApp:testDebugUnitTest --stacktrace
+        run: gradle :core:jvmTest :androidApp:testDebugUnitTest :androidApp:testGithubUnitTest --stacktrace
 
-      - name: Assemble Release APKs
-        run: |
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            mkdir -p "$HOME/.android"
-            keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          gradle :androidApp:assembleDebug :androidApp:assembleRelease --stacktrace
-
-      - name: Permission & Size Gate (< 5 MB)
+      - name: Sign both distributions with the persistent release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.IRONKEY_KEYSTORE_BASE64 }}
+          ironkey_KEYSTORE_PATH: ${{ runner.temp }}/ironkey.jks
+          ironkey_KEYSTORE_PASSWORD: ${{ secrets.IRONKEY_KEYSTORE_PASSWORD }}
+          ironkey_KEY_ALIAS: ${{ secrets.IRONKEY_KEY_ALIAS }}
+          ironkey_KEY_PASSWORD: ${{ secrets.IRONKEY_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          AAPT2=$(find "$ANDROID_HOME/build-tools" -name "aapt2" | sort -V | tail -n 1)
-          MAX_BYTES=5242880
-          for apk in androidApp/build/outputs/apk/release/*.apk; do
-            if "$AAPT2" dump permissions "$apk" | grep -q "android.permission.INTERNET"; then
-              echo "::error::INTERNET permission detected in $apk"
-              exit 1
-            fi
-            SIZE=$(stat -c%s "$apk")
-            if [ "$SIZE" -ge "$MAX_BYTES" ]; then
-              echo "::error::$apk exceeds 5 MB ($SIZE bytes)"
-              exit 1
-            fi
-          done
+          if [[ -z "$KEYSTORE_BASE64" || -z "$ironkey_KEYSTORE_PASSWORD" || -z "$ironkey_KEY_ALIAS" || -z "$ironkey_KEY_PASSWORD" ]]; then
+            echo '::error::Configure the four IRONKEY signing secrets before publishing.'
+            exit 1
+          fi
+          umask 077
+          trap 'rm -f "$ironkey_KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ironkey_KEYSTORE_PATH"
+          unset KEYSTORE_BASE64
+          gradle :androidApp:assembleRelease :androidApp:assembleGithub --no-configuration-cache --stacktrace
+
+      - name: Check APK permissions, size and release tag
+        run: |
+          bash .github/scripts/check-android-apks.sh
+          apk=androidApp/build/outputs/apk/github/androidApp-universal-github.apk
+          aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
+          version=$("$aapt2" dump badging "$apk" | sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p")
+          if [[ -z "$version" || "$TAG" != "v$version" ]]; then
+            echo "::error::Tag must match the built app version v$version"
+            exit 1
+          fi
 
       - name: Build MV3 Browser Extension
         working-directory: extension
@@ -78,7 +84,7 @@ jobs:
       - name: Package Release Assets & Checksums
         run: |
           mkdir -p release-assets
-          cp androidApp/build/outputs/apk/release/*.apk release-assets/
+          cp androidApp/build/outputs/apk/{release,github}/*.apk release-assets/
           cp extension/ironkey-extension-mv3.zip release-assets/
           (cd release-assets && sha256sum * > SHA256SUMS.txt)
           cat release-assets/SHA256SUMS.txt
@@ -87,11 +93,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ github.event.inputs.tag }}"
-          fi
-          gh release create "$TAG" release-assets/* \
-            --title "Iron Key $TAG" \
-            --generate-notes \
-            --prerelease
+          options=()
+          if [[ "$TAG" == *-* ]]; then options+=(--prerelease); fi
+          gh release create "$TAG" release-assets/* --target "$GITHUB_SHA" \
+            --title "Iron Key $TAG" --generate-notes "${options[@]}"

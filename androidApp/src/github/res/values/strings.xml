@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_about_summary">Version, GitHub updates &amp; license</string>
+    <string name="settings_offline_badge_title">Offline authentication</string>
+    <string name="settings_offline_badge_body">Codes and accounts stay on your device. Only the updater connects to GitHub.</string>
+    <string name="onboarding_title_1">Your codes work offline</string>
+    <string name="onboarding_body_1">IronKey checks GitHub for updates. Your accounts stay on your device, encrypted with Android Keystore.</string>
+    <string name="update_automatic">Automatic update checks</string>
+    <string name="update_schedule">Check GitHub once a day when you open IronKey.</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking GitHub…</string>
+    <string name="update_current">IronKey is up to date.</string>
+    <string name="update_check_failed">Could not check GitHub. Tap to retry.</string>
+    <string name="update_title">IronKey %1$s is available</string>
+    <string name="update_notes">Release notes</string>
+    <string name="update_no_notes">No release notes were provided.</string>
+    <string name="update_now">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading and verifying the update…</string>
+    <string name="update_download_failed">Could not download or verify the update. Nothing was installed.</string>
+    <string name="update_permission">To install this update, enable “Allow from this source” for IronKey in Android settings, then return here.</string>
+    <string name="update_allow">Open settings</string>
+    <string name="update_launch_failed">Android could not open the installer or settings. Check your device restrictions.</string>
+    <string name="update_retry">Retry</string>
+</resources>
