@@ -16,16 +16,18 @@ import java.security.MessageDigest
 /** Called on IO. Only a complete, verified APK can be handed to the system installer. */
 internal fun verifiedApk(context: Context, release: AppRelease): Uri {
     val directory = File(context.cacheDir, "updates").apply { mkdirs() }
-    val apk = File.createTempFile("ironkey-", ".apk", directory)
+    val apk = File.createTempFile("ironkey-", ".part", directory)
+    val verified = File(directory, "${release.sha256}.apk")
     try {
         val digest = MessageDigest.getInstance("SHA-256")
         DigestOutputStream(apk.outputStream().buffered(), digest).use { downloadApk(release, it) }
         require(apk.length() == release.size && digest.digest().toHexString() == release.sha256)
         verifyPackage(context, apk, release.tag)
-        return FileProvider.getUriForFile(context, "${context.packageName}.updates", apk)
-    } catch (error: Exception) {
+        check(apk.renameTo(verified))
+        directory.listFiles()?.filter { it != verified && it.extension == "apk" }?.forEach { it.delete() }
+        return FileProvider.getUriForFile(context, "${context.packageName}.updates", verified)
+    } finally {
         apk.delete()
-        throw error
     }
 }
 

@@ -462,13 +462,14 @@ fun IronKeyApp(
                     val addingAccount = showManualDialog || showPasteDialog || showImportPreview
                     val managingAccount = actionTarget != null || editTarget != null || deleteTarget != null
                     val managingBackup = showExportPasswordDialog || pendingImportUri != null
+                    val dialogOpen = addingAccount || managingAccount || managingBackup
                     if (!splashCompleted) {
                         SplashLogoTransitionOverlay(
                             targetBoundsInRoot = headerLogoBounds.takeUnless { state.isLoading },
                             reduceMotion = reduceMotion,
                             onFinished = { splashCompleted = true },
                         )
-                    } else if (!state.isLoading && !addingAccount && !managingAccount && !managingBackup) {
+                    } else if (!state.isLoading && !dialogOpen) {
                         UpdateHost()
                     }
                 }
