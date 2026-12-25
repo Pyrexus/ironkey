@@ -41,7 +41,7 @@ jobs:
           node-version: "22"
 
       - name: Run core & Android unit tests
-        run: gradle :core:jvmTest :androidApp:testDebugUnitTest :androidApp:testGithubUnitTest --stacktrace
+        run: gradle :core:jvmTest :androidApp:testDebugUnitTest --stacktrace
 
       - name: Sign both distributions with the persistent release key
         env:

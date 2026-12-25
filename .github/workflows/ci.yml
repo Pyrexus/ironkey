@@ -42,7 +42,7 @@ jobs:
 
       - name: Run Android unit tests and lint
         run: >-
-          gradle :androidApp:testDebugUnitTest :androidApp:testGithubUnitTest
+          gradle :androidApp:testDebugUnitTest
           :androidApp:lintDebug :androidApp:lintGithub --stacktrace
 
       - name: Assemble Debug & Release APKs

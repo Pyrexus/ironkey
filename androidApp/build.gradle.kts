@@ -96,6 +96,11 @@ ksp {
     arg("room.incremental", "true")
 }
 
+// Room exports the same schema for each variant. Avoid concurrent reads of a partially written file.
+tasks.matching { it.name == "kspGithubKotlin" }.configureEach {
+    mustRunAfter("kspDebugKotlin", "kspReleaseKotlin")
+}
+
 dependencies {
     implementation(project(":core"))
 
