@@ -459,16 +459,16 @@ fun IronKeyApp(
                         }
                     }
 
+                    val addingAccount = showManualDialog || showPasteDialog || showImportPreview
+                    val managingAccount = actionTarget != null || editTarget != null || deleteTarget != null
+                    val managingBackup = showExportPasswordDialog || pendingImportUri != null
                     if (!splashCompleted) {
                         SplashLogoTransitionOverlay(
                             targetBoundsInRoot = headerLogoBounds.takeUnless { state.isLoading },
                             reduceMotion = reduceMotion,
                             onFinished = { splashCompleted = true },
                         )
-                    } else if (!state.isLoading && !showManualDialog && !showPasteDialog && !showImportPreview &&
-                        actionTarget == null && editTarget == null && deleteTarget == null &&
-                        !showExportPasswordDialog && pendingImportUri == null
-                    ) {
+                    } else if (!state.isLoading && !addingAccount && !managingAccount && !managingBackup) {
                         UpdateHost()
                     }
                 }

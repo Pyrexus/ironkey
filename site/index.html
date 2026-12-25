@@ -288,10 +288,10 @@
 
         <div class="ledger">
           <div class="ledger-row">
-            <div class="ledger-key">Zero INTERNET Permission</div>
+            <div class="ledger-key">Offline APK permissions</div>
             <div class="ledger-val">
-              Merged manifest and built APKs are inspected via <code>aapt2 dump permissions</code> on
-              every commit. Any <code>INTERNET</code> declaration fails CI.
+              CI rejects network and installer permissions in offline APKs. The separate
+              <code>-github.apk</code> build uses these permissions for in-app updates.
             </div>
             <a href="https://github.com/Pyrexus/ironkey/blob/main/.github/workflows/ci.yml" rel="noopener noreferrer">ci.yml →</a>
           </div>
@@ -406,8 +406,8 @@
           <details>
             <summary>Why is there no cloud sync?</summary>
             <p>
-              Cloud sync requires network access and server infrastructure. Omitting the
-              <code>INTERNET</code> permission eliminates remote exfiltration by design.
+              Your accounts stay on this device. The offline APK has no internet permission.
+              The GitHub APK connects only to check for and download IronKey updates.
             </p>
           </details>
         </div>
