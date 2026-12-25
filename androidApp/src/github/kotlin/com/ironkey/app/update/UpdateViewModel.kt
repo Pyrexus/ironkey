@@ -11,6 +11,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
@@ -70,7 +71,7 @@ internal class UpdateViewModel(application: Application) : AndroidViewModel(appl
         prompt = offer.copy(step = UpdateStep.Downloading)
         download = viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { verifiedApk(getApplication(), offer.release) }
+                runCatching { verifiedApk(getApplication(), offer.release) { ensureActive() } }
             }
             prompt = offer.copy(step = result.fold({ UpdateStep.Ready(it) }, { UpdateStep.Failed }))
         }

@@ -30,8 +30,14 @@ internal data class ReleaseVersion private constructor(
         )
 
         fun parse(tag: String): ReleaseVersion? {
-            val (major, minor, patch, stage, revision) = pattern.matchEntire(tag)?.destructured ?: return null
-            return ReleaseVersion(major.toInt(), minor.toInt(), patch.toInt(), stage, revision.toIntOrNull() ?: 0)
+            val groups = pattern.matchEntire(tag)?.groupValues ?: return null
+            return ReleaseVersion(
+                major = groups[1].toInt(),
+                minor = groups[2].toInt(),
+                patch = groups[3].toInt(),
+                stage = groups[4],
+                revision = groups[5].toIntOrNull() ?: 0,
+            )
         }
     }
 }

@@ -45,16 +45,18 @@ internal fun checkGitHub(): AppRelease? {
     }
 }
 
-internal fun downloadApk(release: AppRelease, output: OutputStream) {
+internal fun downloadApk(release: AppRelease, output: OutputStream, checkActive: () -> Unit) {
     // Construct the URL from the validated tag and the exact distribution, never an arbitrary asset URL.
-    fetch("https://github.com/$REPOSITORY/releases/download/${release.tag}/$APK_NAME", output, release.size)
+    val url = "https://github.com/$REPOSITORY/releases/download/${release.tag}/$APK_NAME"
+    fetch(url, output, release.size, checkActive)
 }
 
 private fun JSONArray.objects() = (0 until length()).asSequence().map { getJSONObject(it) }
 
-private fun fetch(address: String, output: OutputStream, limit: Long) {
+private fun fetch(address: String, output: OutputStream, limit: Long, checkActive: () -> Unit = {}) {
     var url = URL(address)
     repeat(4) {
+        checkActive()
         require(url.protocol == "https" && url.host in allowedHosts && url.port in setOf(-1, 443))
         val connection = url.openConnection() as HttpsURLConnection
         try {
@@ -68,6 +70,7 @@ private fun fetch(address: String, output: OutputStream, limit: Long) {
                         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                         var count = 0L
                         while (true) {
+                            checkActive()
                             val read = input.read(buffer)
                             if (read < 0) break
                             count += read
