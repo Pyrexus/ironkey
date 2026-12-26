@@ -72,7 +72,7 @@ Found a vulnerability? Please follow the [security policy](SECURITY.md).
 
 | Platform | Status | Get it |
 | --- | --- | --- |
-| Android | Universal APK with in-app updates | [Choose `androidApp-universal-github.apk`](https://github.com/Pyrexus/ironkey/releases) |
+| Android | Universal APK with in-app updates | [Choose `IronKey-universal-github.apk`](https://github.com/Pyrexus/ironkey/releases) |
 | Chrome, Edge, Firefox | Build from source | [Browser extension (MV3)](extension/) |
 | Windows, macOS, Linux | Coming soon | Follow [releases](https://github.com/Pyrexus/ironkey/releases) |
 

@@ -1,6 +1,6 @@
 const project = 'https://github.com/Pyrexus/ironkey/releases';
 const api = 'https://api.github.com/repos/Pyrexus/ironkey/releases';
-const apkNames = ['androidApp-universal-github.apk', 'androidApp-universal-release.apk', 'androidApp-github.apk'];
+const apkNames = ['IronKey-universal-github.apk', 'androidApp-universal-github.apk', 'androidApp-universal-release.apk', 'androidApp-github.apk'];
 const archive = 'ironkey-extension-mv3.zip';
 
 function pickAsset(release, names) {

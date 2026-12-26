@@ -73,7 +73,7 @@ jobs:
           mkdir dist
           tools=$(find "$ANDROID_HOME/build-tools" -name apksigner -printf '%h\n' | sort -V | tail -n 1)
           # Preserve the exact filename expected by installed updaters.
-          universal_apk=androidApp-universal-github.apk
+          universal_apk=IronKey-universal-github.apk
           cp androidApp/build/outputs/apk/github/androidApp-github.apk "dist/$universal_apk"
           version=$("$tools/aapt2" dump badging "dist/$universal_apk" | sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p")
           if [[ -z "$version" ]]; then

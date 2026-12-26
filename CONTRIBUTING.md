@@ -24,4 +24,4 @@ The workflow compares the signing certificate with the public SHA-256 fingerprin
 
 For local development, use `gradle :androidApp:assembleDebug`. The debug package installs separately. Local `assembleGithub` and offline `assembleRelease` outputs are unsigned unless you supply `ironkey_KEYSTORE_PATH`, `ironkey_KEYSTORE_PASSWORD`, `ironkey_KEY_ALIAS` and `ironkey_KEY_PASSWORD` in the environment.
 
-Increment `versionCode`, set `versionName` in `androidApp/build.gradle.kts` and tag the commit with `v` followed by that name. Use versions like `1.2.3` or `1.2.3-alpha01`. Alpha, beta and RC installations follow prereleases as well as stable releases. Stable installations follow stable releases only. The updater downloads `androidApp-universal-github.apk` from the selected release.
+Increment `versionCode`, set `versionName` in `androidApp/build.gradle.kts` and tag the commit with `v` followed by that name. Use versions like `1.2.3` or `1.2.3-alpha01`. Alpha, beta and RC installations follow prereleases as well as stable releases. Stable installations follow stable releases only. The updater downloads `IronKey-universal-github.apk` from the selected release.

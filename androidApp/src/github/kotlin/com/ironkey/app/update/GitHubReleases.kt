@@ -11,7 +11,7 @@ import javax.net.ssl.HttpsURLConnection
 internal data class AppRelease(val tag: String, val notes: String, val size: Long, val sha256: String)
 
 private const val REPOSITORY = "Pyrexus/ironkey"
-private const val APK_NAME = "androidApp-universal-github.apk"
+private const val APK_NAME = "IronKey-universal-github.apk"
 private const val MAX_APK_BYTES = 5L * 1024 * 1024
 private val digestPattern = Regex("sha256:[a-f0-9]{64}")
 private val allowedHosts = setOf(

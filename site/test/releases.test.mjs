@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { selectDownloads, resolveDownloads } from '../public/releases.mjs';
 
-const apk = 'androidApp-universal-github.apk';
+const apk = 'IronKey-universal-github.apk';
 const zip = 'ironkey-extension-mv3.zip';
 const checksum = 'SHA256SUMS.txt';
 function release(day, names) {
