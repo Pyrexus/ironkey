@@ -546,7 +546,7 @@ fun IronKeyApp(
                     onConfirm = { password ->
                         showExportPasswordDialog = false
                         pendingExportPassword = password
-                        createBackupLauncher.launch("ironkey-backup.ironkey")
+                        createBackupLauncher.launch("ironkey-backup.ik")
                     },
                 )
             }

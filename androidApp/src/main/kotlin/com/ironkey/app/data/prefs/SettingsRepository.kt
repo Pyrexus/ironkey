@@ -25,8 +25,8 @@ enum class SortMode {
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = true,
-    val themeSeed: String = "dynamic",
+    val dynamicColor: Boolean = false,
+    val themeSeed: String = if (dynamicColor) "dynamic" else "blue",
     val biometricLockEnabled: Boolean = false,
     val blockScreenshots: Boolean = true,
     val hideCodesUntilTapped: Boolean = false,
@@ -39,12 +39,13 @@ data class AppSettings(
 class SettingsRepository(private val context: Context) {
     val settings: Flow<AppSettings> =
         context.dataStore.data.map { prefs ->
+            val seed = prefs[KEY_THEME_SEED] ?: if (prefs[KEY_DYNAMIC_COLOR] == true) "dynamic" else "blue"
             AppSettings(
                 themeMode =
                     prefs[KEY_THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
                         ?: ThemeMode.SYSTEM,
-                dynamicColor = prefs[KEY_DYNAMIC_COLOR] ?: true,
-                themeSeed = prefs[KEY_THEME_SEED] ?: "dynamic",
+                dynamicColor = seed == "dynamic",
+                themeSeed = seed,
                 biometricLockEnabled = prefs[KEY_BIOMETRIC_LOCK] ?: false,
                 blockScreenshots = prefs[KEY_BLOCK_SCREENSHOTS] ?: true,
                 hideCodesUntilTapped = prefs[KEY_HIDE_CODES] ?: false,
@@ -59,10 +60,6 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { it[KEY_THEME] = mode.name }
-    }
-
-    suspend fun setDynamicColor(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_DYNAMIC_COLOR] = enabled }
     }
 
     suspend fun setThemeSeed(seed: String) {

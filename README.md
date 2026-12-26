@@ -5,7 +5,7 @@
 # IronKey
 
 **A fast, private, open-source authenticator.**
-No account. No cloud. Choose a fully offline APK or get updates from GitHub.
+No account. No cloud. Offline codes with optional GitHub updates.
 
 [Download](https://github.com/Pyrexus/ironkey/releases) · [Website](https://pyrexus.github.io/ironkey/) · [Security](SECURITY.md)
 
@@ -52,13 +52,13 @@ Scan a QR code, and your codes are ready.
 - **Built for large libraries.** Instant search, pinned favorites and groups. Stays smooth with thousands of accounts.
 - **Standards based.** TOTP and HOTP with SHA-1, SHA-256 and SHA-512, 6 to 8 digits and custom periods.
 - **Material 3 Expressive.** Google Sans Flex typography, floating pill navigation, wavy progress indicators, 6 curated theme palettes plus Dynamic Color (Material You), Light, Dark &amp; AMOLED modes, and full accessibility support.
-- **Encrypted backup.** Export to a password-protected file and restore it anywhere.
+- **Encrypted backup.** Export a password-protected `.ik` file and restore it anywhere.
 
 ## Privacy and security
 
 IronKey is designed so you can verify it, not just trust it.
 
-- **Offline APK.** CI checks that the offline build has no `INTERNET` or `REQUEST_INSTALL_PACKAGES` permission.
+- **Offline build.** The offline variant is available from source and omits the network and installer permissions.
 - **GitHub APK.** The updater contacts GitHub for public releases and downloads the APK only when you tap **Update**. No vault data is sent.
 - **Encrypted at rest.** Secrets are protected with AES-256-GCM using hardware-backed keys where available.
 - **Biometric lock.** Fingerprint, face or device credential, with a configurable auto-lock.
@@ -71,9 +71,8 @@ Found a vulnerability? Please follow the [security policy](SECURITY.md).
 
 | Platform | Status | Get it |
 | --- | --- | --- |
-| Android | Offline | [Choose `androidApp-universal-release.apk`](https://github.com/Pyrexus/ironkey/releases) |
-| Android | In-app updates | [Choose `androidApp-universal-github.apk`](https://github.com/Pyrexus/ironkey/releases) |
-| Chrome, Edge, Firefox | Available | [Extension ZIP (MV3)](https://github.com/Pyrexus/ironkey/releases/latest) |
+| Android | Universal APK with in-app updates | [Choose `androidApp-universal-github.apk`](https://github.com/Pyrexus/ironkey/releases) |
+| Chrome, Edge, Firefox | Build from source | [Browser extension (MV3)](extension/) |
 | Windows, macOS, Linux | Coming soon | Follow [releases](https://github.com/Pyrexus/ironkey/releases) |
 
 The GitHub build checks for updates when you open IronKey, once a day. In **Settings → About** you can turn off automatic checks or check manually. You can review the release notes before downloading. Android may ask you to allow installs from IronKey before it shows the installation prompt.
@@ -83,12 +82,12 @@ Older prereleases used temporary signing keys. If Android reports a signature co
 Every release includes SHA-256 checksums so you can verify your download.
 
 ```bash
-sha256sum androidApp-*.apk ironkey-extension-mv3.zip
+sha256sum -c SHA256SUMS.txt
 ```
 
 ## Build from source
 
-Builds run on GitHub Actions. Fork the repository, push a branch, and download the APK from the workflow run's artifacts. See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
+Run `gradle :androidApp:assembleDebug` for development. See [CONTRIBUTING.md](CONTRIBUTING.md) for release signing and offline builds.
 
 ## Contributing
 

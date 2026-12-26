@@ -16,7 +16,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
-internal enum class CheckStatus { IDLE, CHECKING, CURRENT, FAILED }
+internal sealed interface CheckStatus {
+    data object Idle : CheckStatus
+    data object Checking : CheckStatus
+    data object Current : CheckStatus
+    data object Failed : CheckStatus
+    data class Available(val tag: String) : CheckStatus
+}
 
 internal sealed interface UpdateStep {
     data object Offer : UpdateStep
@@ -34,7 +40,7 @@ internal class UpdateViewModel(application: Application) : AndroidViewModel(appl
 
     var automatic by mutableStateOf(preferences.getBoolean("automatic", true))
         private set
-    var status by mutableStateOf(CheckStatus.IDLE)
+    var status by mutableStateOf<CheckStatus>(CheckStatus.Idle)
         private set
     var prompt by mutableStateOf<UpdatePrompt?>(null)
         private set
@@ -46,7 +52,7 @@ internal class UpdateViewModel(application: Application) : AndroidViewModel(appl
     }
 
     fun checkForUpdates(manual: Boolean = false) {
-        if (status == CheckStatus.CHECKING || prompt != null) return
+        if (status == CheckStatus.Checking || prompt != null) return
         val now = System.currentTimeMillis()
         if (!manual) {
             val lastCheck = preferences.getLong("last_check", 0L)
@@ -54,14 +60,14 @@ internal class UpdateViewModel(application: Application) : AndroidViewModel(appl
             if (now - lastAttempt in 0 until TimeUnit.MINUTES.toMillis(15)) return
         }
         lastAttempt = now
-        status = CheckStatus.CHECKING
+        status = CheckStatus.Checking
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) { runCatching { checkGitHub() } }
             result.onSuccess { release ->
                 preferences.edit { putLong("last_check", now) }
-                status = if (release == null) CheckStatus.CURRENT else CheckStatus.IDLE
+                status = if (release == null) CheckStatus.Current else CheckStatus.Available(release.tag)
                 if (release != null && (automatic || manual)) prompt = UpdatePrompt(release)
-            }.onFailure { status = CheckStatus.FAILED }
+            }.onFailure { status = CheckStatus.Failed }
         }
     }
 

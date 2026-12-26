@@ -135,7 +135,7 @@ val IronKeyTypography = Typography().run {
 @Composable
 fun IronKeyTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     themeSeed: String = if (dynamicColor) "dynamic" else "blue",
     content: @Composable () -> Unit,
 ) {

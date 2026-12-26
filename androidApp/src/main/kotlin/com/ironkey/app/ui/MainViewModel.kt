@@ -225,12 +225,7 @@ class MainViewModel(
         viewModelScope.launch { settingsRepository.setThemeMode(mode) }
     }
 
-    fun onSetDynamicColor(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.setDynamicColor(enabled)
-            settingsRepository.setThemeSeed(if (enabled) "dynamic" else "blue")
-        }
-    }
+    fun onSetDynamicColor(enabled: Boolean) = onSetThemeSeed(if (enabled) "dynamic" else "blue")
 
     fun onSetThemeSeed(seed: String) {
         viewModelScope.launch { settingsRepository.setThemeSeed(seed) }

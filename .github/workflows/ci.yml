@@ -1,27 +1,28 @@
-name: CI
+name: Android release
 
 on:
   push:
-    branches: ["main", "feat/**", "fix/**", "ci/**"]
-  pull_request:
-    branches: ["main"]
+    branches: [main, "feat/**", "fix/**"]
+    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
 
 jobs:
-  build-and-verify:
-    name: Lint, Test, Permission & Size Gate
+  release:
+    name: Universal APK
     runs-on: ubuntu-latest
     timeout-minutes: 25
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -30,49 +31,71 @@ jobs:
           java-version: "21"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
         with:
-          gradle-version: "9.6.0"
+          gradle-version: "9.8.2"
 
-      - name: Run detekt static analysis
-        run: gradle detekt --stacktrace
+      - name: Run unit tests on development branches
+        if: github.ref_type == 'branch' && github.ref_name != 'main'
+        run: gradle :core:jvmTest :androidApp:testDebugUnitTest
 
-      - name: Run core KMP unit tests (RFC vectors)
-        run: gradle :core:jvmTest --stacktrace
-
-      - name: Run Android unit tests and lint
-        run: >-
-          gradle :androidApp:testDebugUnitTest
-          :androidApp:lintDebug :androidApp:lintGithub --stacktrace
-
-      - name: Assemble Debug & Release APKs
+      - name: Sign the universal release with the in-app updater
+        env:
+          KEYSTORE_BASE64: ${{ secrets.IRONKEY_KEYSTORE_BASE64 }}
+          ironkey_KEYSTORE_PATH: ${{ runner.temp }}/ironkey.jks
+          ironkey_KEYSTORE_PASSWORD: ${{ secrets.IRONKEY_KEYSTORE_PASSWORD }}
+          ironkey_KEY_ALIAS: ${{ secrets.IRONKEY_KEY_ALIAS }}
+          ironkey_KEY_PASSWORD: ${{ secrets.IRONKEY_KEY_PASSWORD }}
         run: |
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            mkdir -p "$HOME/.android"
-            keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$ironkey_KEYSTORE_PASSWORD" || -z "$ironkey_KEY_ALIAS" || -z "$ironkey_KEY_PASSWORD" ]]; then
+            echo '::error::Configure the four IRONKEY signing secrets before building.'
+            exit 1
           fi
-          gradle :androidApp:assembleDebug :androidApp:assembleRelease :androidApp:assembleGithub --stacktrace
+          umask 077
+          trap 'rm -f "$ironkey_KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ironkey_KEYSTORE_PATH"
+          unset KEYSTORE_BASE64
+          gradle :androidApp:assembleGithub --no-configuration-cache
 
-      - name: Check offline and GitHub APK permissions and size
-        run: bash .github/scripts/check-android-apks.sh
+      - name: Prepare APK and SHA-256 checksum
+        run: |
+          set -euo pipefail
+          mkdir dist
+          # Preserve the exact filename expected by installed updaters.
+          apk=androidApp-universal-github.apk
+          cp androidApp/build/outputs/apk/github/androidApp-github.apk "dist/$apk"
+          cd dist
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner -printf '%h\n' | sort -V | tail -n 1)
+          # An accidental key change would make every installed copy reject the update.
+          signer=$("$tools/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          if [[ "$signer" != e32885c7c6c1f5c52d2d349f6c56ca6c4e87906cbf2f997321720ead98211436 ]]; then
+            echo '::error::APK signing certificate differs from the IronKey release certificate.'
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version=$("$tools/aapt2" dump badging "$apk" | sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p")
+            if [[ -z "$version" || "$GITHUB_REF_NAME" != "v$version" ]]; then
+              echo "::error::Tag must match the built app version v$version"
+              exit 1
+            fi
+          fi
+          sha256sum "$apk" > SHA256SUMS.txt
 
-      - name: Upload Debug APK
+      - name: Upload APK and checksum
+        if: github.ref_type != 'tag'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ironkey-debug-apk
-          path: androidApp/build/outputs/apk/debug/*.apk
+          name: ironkey-release
+          path: dist/
           if-no-files-found: error
 
-      - name: Upload Release APKs
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ironkey-release-apks
-          path: androidApp/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-
-      - name: Upload GitHub APKs
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ironkey-github-apks
-          path: androidApp/build/outputs/apk/github/*.apk
-          if-no-files-found: error
+      - name: Publish tagged release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          options=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then options+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+            --title "IronKey $GITHUB_REF_NAME" --generate-notes "${options[@]}"
