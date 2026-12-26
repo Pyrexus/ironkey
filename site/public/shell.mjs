@@ -2,18 +2,50 @@ import { resolveDownloads } from './releases.mjs';
 
 const cinema = document.getElementById('cinema');
 const video = cinema.querySelector('video');
+const inlineFilm = document.getElementById('inline-film');
 const overview = document.getElementById('overview');
 document.addEventListener('show-overview', () => {
   overview.querySelector('img').src = 'hero.webp';
   overview.showModal();
 });
+let lastInlineFilm = null;
+const applyInlineFilm = detail => {
+  if (!inlineFilm) return;
+  if (!detail?.visible || cinema.open || overview.open) {
+    inlineFilm.pause();
+    inlineFilm.style.display = 'none';
+    return;
+  }
+  const { left, top, width, height, clipTop = 0, radius = 34, shouldPlay = false } = detail;
+  inlineFilm.style.left = left + 'px';
+  inlineFilm.style.top = top + 'px';
+  inlineFilm.style.width = width + 'px';
+  inlineFilm.style.height = height + 'px';
+  inlineFilm.style.borderRadius = `${radius}px ${radius}px 0 0`;
+  inlineFilm.style.clipPath = clipTop > 0 ? `inset(${clipTop}px 0 0 0)` : '';
+  inlineFilm.style.display = 'block';
+  if (shouldPlay && inlineFilm.paused) {
+    inlineFilm.play().catch(() => { /* Autoplay may be blocked in restricted contexts. */ });
+  } else if (!shouldPlay && !inlineFilm.paused) {
+    inlineFilm.pause();
+  }
+};
 overview.addEventListener('click', () => overview.close());
-document.addEventListener('play-film', () => {
+overview.addEventListener('close', () => applyInlineFilm(lastInlineFilm));
+const openCinema = () => {
+  if (inlineFilm) { inlineFilm.pause(); inlineFilm.style.display = 'none'; }
   cinema.showModal();
   video.play().catch(() => { /* Native controls remain available if playback needs another tap. */ });
-});
+};
+document.addEventListener('play-film', openCinema);
+inlineFilm?.addEventListener('click', openCinema);
 cinema.addEventListener('click', event => { if (event.target === cinema) cinema.close(); });
-cinema.addEventListener('close', () => video.pause());
+cinema.addEventListener('close', () => { video.pause(); applyInlineFilm(lastInlineFilm); });
+
+document.addEventListener('sync-inline-film', event => {
+  lastInlineFilm = event.detail || null;
+  applyInlineFilm(lastInlineFilm);
+});
 
 const root = document.documentElement;
 root.dataset.motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduce' : 'full';

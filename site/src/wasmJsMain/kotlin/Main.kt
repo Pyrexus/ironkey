@@ -57,6 +57,7 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -69,6 +70,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -145,6 +149,25 @@ private fun showOverview() {
     document.dispatchEvent(Event("show-overview"))
 }
 
+@OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+@JsFun(
+    """(visible, left, top, width, height, clipTop, radius, shouldPlay) => {
+        document.dispatchEvent(new CustomEvent('sync-inline-film', {
+            detail: { visible, left, top, width, height, clipTop, radius, shouldPlay }
+        }));
+    }""",
+)
+private external fun syncInlineFilm(
+    visible: Boolean,
+    left: Double,
+    top: Double,
+    width: Double,
+    height: Double,
+    clipTop: Double,
+    radius: Double,
+    shouldPlay: Boolean,
+)
+
 private enum class Section(val index: Int) {
     Home(0),
     Film(1),
@@ -171,6 +194,7 @@ private fun LandingPage() {
         val gutter = if (tiny) 16.dp else 32.dp
         val width = minOf(maxWidth - gutter * 2, 1220.dp)
         val phone = remember { Demo() }
+        var navBottomPx by remember { mutableFloatStateOf(86f) }
 
         Column(Modifier.fillMaxSize().background(colors.background), horizontalAlignment = Alignment.CenterHorizontally) {
             // Floating Expressive Navigation Pill
@@ -180,7 +204,11 @@ private fun LandingPage() {
                 tiny = tiny,
                 currentIndex = list.firstVisibleItemIndex,
                 onNavigate = ::go,
-                modifier = Modifier.padding(top = if (tiny) 10.dp else 14.dp, bottom = if (tiny) 6.dp else 8.dp),
+                modifier = Modifier
+                    .padding(top = if (tiny) 10.dp else 14.dp, bottom = if (tiny) 6.dp else 8.dp)
+                    .onGloballyPositioned { coords ->
+                        navBottomPx = coords.boundsInRoot().bottom
+                    },
             )
 
             Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -195,7 +223,7 @@ private fun LandingPage() {
                         HeroSection(Modifier.width(width), phone, compact, tiny)
                     }
                     item(key = "film", contentType = "film") {
-                        FilmSection(Modifier.width(width), tiny)
+                        FilmSection(Modifier.width(width), tiny, navBottomPx)
                     }
                     item(key = "features", contentType = "features") {
                         FeatureBentoSection(Modifier.width(width), compact, tiny)
@@ -408,7 +436,7 @@ private fun HeroCopy(modifier: Modifier, compact: Boolean, tiny: Boolean) {
         horizontalAlignment = if (compact) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         PillTag(
-            label = "Material 3 Expressive · Quanta Lab",
+            label = "Offline-first · Open source",
             icon = Res.drawable.ic_wifi_off,
             containerColor = colors.primaryContainer,
             contentColor = colors.onPrimaryContainer,
@@ -518,15 +546,19 @@ private fun SectionHeading(
 }
 
 @Composable
-private fun FilmSection(modifier: Modifier, tiny: Boolean) {
-    val pulse = if (reduceMotion) null else rememberInfiniteTransition().animateFloat(
-        initialValue = 1f,
-        targetValue = 1.06f,
-        animationSpec = infiniteRepeatable(tween(1900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-    )
+private fun FilmSection(modifier: Modifier, tiny: Boolean, navBottomPx: Float) {
+    val density = LocalDensity.current.density
+    val cornerRadiusDp = if (tiny) 24f else 34f
+
+    DisposableEffect(Unit) {
+        onDispose {
+            syncInlineFilm(false, 0.0, 0.0, 0.0, 0.0, 0.0, cornerRadiusDp.toDouble(), false)
+        }
+    }
+
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
         SectionHeading(
-            eyebrow = "4K PRODUCT FILM · 24 SECONDS",
+            eyebrow = "PRODUCT FILM",
             title = "See IronKey in motion",
             subtitle = "Scalloped Material shapes, smooth wavy countdowns, rolling digits and fluid expressive transitions — captured straight from the app.",
             tiny = tiny,
@@ -551,81 +583,68 @@ private fun FilmSection(modifier: Modifier, tiny: Boolean) {
             }
 
             Surface(
-                shape = RoundedCornerShape(if (tiny) 24.dp else 34.dp),
+                shape = RoundedCornerShape(cornerRadiusDp.dp),
                 color = colors.surfaceContainer,
                 border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.65f)),
                 shadowElevation = 4.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .widthIn(max = 880.dp)
-                    .clip(RoundedCornerShape(if (tiny) 24.dp else 34.dp))
+                    .clip(RoundedCornerShape(cornerRadiusDp.dp))
                     .clickable(role = Role.Button, onClickLabel = "Play film") { playFilm() },
             ) {
                 Column(Modifier.fillMaxWidth()) {
-                    // Completely unobstructed 16:9 cinema poster
+                    // 16:9 frame — inline muted HTML5 video auto-plays here when scrolled into view
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(16f / 9f)
-                            .background(Color(0xFF0A0D16)),
+                            .background(Color(0xFF0A0D16))
+                            .onGloballyPositioned { coords ->
+                                val rect = coords.boundsInRoot()
+                                val leftCss = (rect.left / density).toDouble()
+                                val topCss = (rect.top / density).toDouble()
+                                val widthCss = (rect.width / density).toDouble()
+                                val heightCss = (rect.height / density).toDouble()
+                                val navCss = (navBottomPx / density).toDouble()
+                                val viewportH = window.innerHeight.toDouble()
+                                val visibleTop = maxOf(topCss, navCss)
+                                val visibleBottom = minOf(topCss + heightCss, viewportH)
+                                val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0.0)
+                                val isVisible = widthCss > 0.0 && heightCss > 0.0 && visibleHeight > 0.0
+                                val shouldPlay = isVisible && (visibleHeight / heightCss) >= 0.35
+                                val clipTop = (navCss - topCss).coerceAtLeast(0.0)
+                                syncInlineFilm(
+                                    visible = isVisible,
+                                    left = leftCss,
+                                    top = topCss,
+                                    width = widthCss,
+                                    height = heightCss,
+                                    clipTop = clipTop,
+                                    radius = cornerRadiusDp.toDouble(),
+                                    shouldPlay = shouldPlay,
+                                )
+                            },
                     ) {
                         Image(
                             painter = painterResource(Res.drawable.film),
-                            contentDescription = "IronKey Material 3 Expressive 4K promo video",
+                            contentDescription = "IronKey Product Tour video",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
 
-                    // Clean expressive player bar beneath the video
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = if (tiny) 14.dp else 24.dp, vertical = if (tiny) 12.dp else 16.dp),
+                            .padding(horizontal = if (tiny) 18.dp else 26.dp, vertical = if (tiny) 14.dp else 18.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(if (tiny) 44.dp else 52.dp)
-                                .graphicsLayer {
-                                    val s = pulse?.value ?: 1f
-                                    scaleX = s
-                                    scaleY = s
-                                }
-                                .background(colors.primary, MaterialShapes.Cookie9Sided.toShape()),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Symbol(
-                                resource = Res.drawable.ic_play_arrow,
-                                size = if (tiny) 24 else 28,
-                                tint = colors.onPrimary,
-                            )
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = "IronKey Product Tour",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.onSurface,
-                                maxLines = 1,
-                            )
-                            Text(
-                                text = "4K UHD · 24 seconds · Material 3 Expressive",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant,
-                                maxLines = 1,
-                            )
-                        }
-                        Button(
-                            onClick = ::playFilm,
-                            shapes = ButtonDefaults.shapes(),
-                            contentPadding = PaddingValues(horizontal = if (tiny) 14.dp else 22.dp),
-                            modifier = Modifier.height(if (tiny) 40.dp else 46.dp),
-                        ) {
-                            Symbol(Res.drawable.ic_play_arrow, 18)
-                            Spacer(Modifier.width(5.dp))
-                            Text(if (tiny) "Play" else "Play in 4K", style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                        }
+                        Text(
+                            text = "IronKey Product Tour",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface,
+                            maxLines = 1,
+                        )
                     }
                 }
             }

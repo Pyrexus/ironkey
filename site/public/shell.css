@@ -12,6 +12,15 @@ html[data-mode="dark"] #fallback small a,
 html[data-mode="amoled"] #fallback p a,
 html[data-mode="amoled"] #fallback small a { color: #b4c5ff; }
 #compose { position: fixed; inset: 0; visibility: hidden; }
+#inline-film {
+  position: fixed;
+  display: none;
+  z-index: 2;
+  object-fit: cover;
+  background: #0a0d16;
+  border-radius: 34px 34px 0 0;
+  cursor: pointer;
+}
 .ready #compose { visibility: visible; }
 .ready #fallback { display: none; }
 #fallback { max-width: 40rem; margin: 12vh auto; padding: 28px; text-align: center; }
