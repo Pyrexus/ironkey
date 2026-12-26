@@ -139,8 +139,8 @@ fun GlidingNavPill(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .padding(3.dp)
-                .height(42.dp)
+                .padding(4.dp)
+                .height(48.dp)
                 .selectableGroup(),
         ) {
             tabs.forEachIndexed { index, tab ->
@@ -179,9 +179,9 @@ private fun TabPill(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .drawBehind { drawRect(colors.primary, alpha = progress()) }
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 14.dp),
     ) {
-        Box(Modifier.size(20.dp)) {
+        Box(Modifier.size(22.dp)) {
             Icon(
                 painter = painterResource(tab.icon),
                 contentDescription = label,
@@ -218,7 +218,7 @@ private fun TabPill(
                         }
                     }
                 }
-                .padding(start = 2.dp),
+                .padding(start = 4.dp),
         )
     }
 }
