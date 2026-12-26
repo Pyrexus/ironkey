@@ -9,10 +9,11 @@ No account. No cloud. Offline codes with optional GitHub updates.
 
 [Download](https://github.com/Pyrexus/ironkey/releases) · [Website](https://pyrexus.github.io/ironkey/) · [Security](SECURITY.md)
 
-[![Release](https://img.shields.io/github/v/release/Pyrexus/ironkey?style=flat-square)](https://github.com/Pyrexus/ironkey/releases/latest)
-[![Build](https://img.shields.io/github/actions/workflow/status/Pyrexus/ironkey/ci.yml?style=flat-square&label=build)](https://github.com/Pyrexus/ironkey/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/Pyrexus/ironkey?style=flat-square)](https://github.com/Pyrexus/ironkey/stargazers)
+[![Release](https://img.shields.io/github/v/release/Pyrexus/ironkey?include_prereleases&style=flat&logo=github&logoColor=B4C5FF&label=release&labelColor=1E293B&color=1A56DB)](https://github.com/Pyrexus/ironkey/releases)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-334155?style=flat&logo=android&logoColor=B4C5FF&labelColor=1E293B)](#download)
+[![Encryption](https://img.shields.io/badge/Encryption-AES--256--GCM-1A56DB?style=flat&labelColor=1E293B)](#privacy-and-security)
+[![Privacy](https://img.shields.io/badge/Privacy-Zero%20Telemetry-047857?style=flat&labelColor=1E293B)](#privacy-and-security)
+[![Standards](https://img.shields.io/badge/RFC-6238%20%C2%B7%204226-334155?style=flat&labelColor=1E293B)](#features)
 
 </div>
 
