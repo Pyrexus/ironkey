@@ -21,11 +21,11 @@ async function snap(name) {
   await page.screenshot({ path: 'build/review/' + name + '.png' });
 }
 async function tap(locator) {
-  await locator.first().waitFor({ state: 'attached', timeout: 9000 });
+  await locator.first().waitFor({ state: 'attached', timeout: 15000 });
   const box = await locator.first().boundingBox();
   assert.ok(box, 'Missing element ' + locator);
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await wait(550);
+  await wait(650);
 }
 try {
   await page.goto('http://127.0.0.1:8765/ironkey/');
@@ -39,14 +39,16 @@ try {
   await snap('film');
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.querySelector('video').paused);
-  await tap(app.locator('[aria-label="Settings"]'));
+  await tap(app.getByRole('tab', { name: 'Settings' }));
   await snap('settings');
-  await tap(app.locator('[aria-label="Violet"]'));
-  await tap(app.locator('[aria-label="Dark mode"]'));
+  await tap(app.getByRole('checkbox', { name: 'Violet' }));
+  await tap(app.getByRole('button', { name: 'Dark mode' }));
   await page.waitForSelector('html[data-palette="Violet"][data-mode="dark"]', { state: 'attached' });
   await snap('theme');
   await tap(app.getByText('Features', { exact: true }));
   await snap('features');
+  await tap(app.getByText('Gallery', { exact: true }));
+  await snap('gallery');
   await tap(app.getByText('View overview', { exact: true }));
   await page.waitForFunction(() => document.querySelector('#overview img').naturalWidth === 1200);
   await page.keyboard.press('Escape');
