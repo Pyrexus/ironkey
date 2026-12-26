@@ -42,16 +42,9 @@ try {
   await tap(app.getByRole('tab', { name: 'Settings' }));
   await snap('settings');
   await tap(app.getByRole('checkbox', { name: 'Violet' }));
-  console.log('MODE BEFORE TOGGLE:', await page.evaluate(() => document.documentElement.dataset.mode));
-  console.log('PRE-DARK SNAP:', (await app.ariaSnapshot()).slice(0, 1200));
   const modeNow = await page.evaluate(() => document.documentElement.dataset.mode);
   if (modeNow !== 'dark') {
-    const darkToggle = app.getByRole('button', { name: 'Dark mode' });
-    if (await darkToggle.count() > 0) {
-      await tap(darkToggle);
-    } else {
-      await tap(app.getByText('Dark', { exact: true }));
-    }
+    await tap(app.getByRole('checkbox', { name: 'Dark', exact: true }));
   }
   await page.waitForSelector('html[data-palette="Violet"][data-mode="dark"]', { state: 'attached' });
   await snap('theme');
