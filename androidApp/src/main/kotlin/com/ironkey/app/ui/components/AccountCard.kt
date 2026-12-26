@@ -37,8 +37,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -59,6 +61,8 @@ import androidx.compose.ui.unit.dp
 import com.ironkey.app.R
 import com.ironkey.app.ui.AccountUiItem
 import com.ironkey.core.model.OtpType
+import com.ironkey.core.otp.OtpGenerator
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 /**
@@ -70,6 +74,47 @@ internal fun timerUrgencyFraction(remainingSeconds: Float): Float =
         remainingSeconds <= 5f -> 1f
         else -> ((10f - remainingSeconds) / 5f).coerceIn(0f, 1f)
     }
+
+/**
+ * Advances TOTP progress every display frame using monotonic frame timestamps anchored to wall
+ * clock time so [LinearWavyProgressIndicator]'s leading tip moves smoothly instead of stepping at
+ * the ViewModel ticker interval.
+ */
+@Composable
+private fun rememberSmoothTotpProgress(
+    periodSeconds: Int,
+    initialProgress: Float,
+): () -> Float {
+    val progress = remember(periodSeconds) {
+        mutableFloatStateOf(initialProgress.coerceIn(0f, 1f))
+    }
+    LaunchedEffect(periodSeconds) {
+        var anchorEpochMillis = 0L
+        var anchorFrameNanos = Long.MIN_VALUE
+        while (true) {
+            withFrameNanos { frameNanos ->
+                val actualEpochMillis = System.currentTimeMillis()
+                val effectiveEpochMillis = if (anchorFrameNanos == Long.MIN_VALUE) {
+                    anchorEpochMillis = actualEpochMillis
+                    anchorFrameNanos = frameNanos
+                    actualEpochMillis
+                } else {
+                    val expectedEpochMillis = anchorEpochMillis + (frameNanos - anchorFrameNanos) / 1_000_000L
+                    if (abs(actualEpochMillis - expectedEpochMillis) > 50L) {
+                        anchorEpochMillis = actualEpochMillis
+                        anchorFrameNanos = frameNanos
+                        actualEpochMillis
+                    } else {
+                        expectedEpochMillis
+                    }
+                }
+                progress.floatValue = OtpGenerator.progressFraction(effectiveEpochMillis, periodSeconds)
+                    .coerceIn(0f, 1f)
+            }
+        }
+    }
+    return remember(progress) { { progress.floatValue } }
+}
 
 /** Account monogram in a Material shape; shape and accent are stable for a given title. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -331,9 +376,13 @@ fun AccountCard(
             }
 
             if (isTotp) {
+                val smoothProgress = rememberSmoothTotpProgress(
+                    periodSeconds = account.periodSeconds,
+                    initialProgress = item.progress,
+                )
                 Spacer(modifier = Modifier.height(12.dp))
                 LinearWavyProgressIndicator(
-                    progress = { item.progress.coerceIn(0f, 1f) },
+                    progress = smoothProgress,
                     modifier = Modifier.fillMaxWidth(),
                     color = codeColor,
                     trackColor = colors.surfaceContainerHighest,

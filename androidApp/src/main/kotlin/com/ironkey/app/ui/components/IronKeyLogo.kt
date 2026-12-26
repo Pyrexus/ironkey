@@ -140,7 +140,7 @@ fun GlidingNavPill(
         ),
         contentPadding = PaddingValues(6.dp),
     ) {
-        Row(modifier = Modifier.width(272.dp).height(52.dp).selectableGroup()) {
+        Row(modifier = Modifier.width(288.dp).height(52.dp).selectableGroup()) {
             tabs.forEachIndexed { index, tab ->
                 // Keep hit targets fixed while the indicator follows taps, swipes and reversals.
                 Box(
@@ -175,7 +175,7 @@ private fun TabPill(tab: NavTab, progress: () -> Float) {
             .fillMaxHeight()
             .clip(CircleShape)
             .drawBehind { drawRect(colors.primary, alpha = progress()) }
-            .padding(horizontal = 15.dp),
+            .padding(horizontal = 12.dp),
     ) {
         Box(Modifier.size(22.dp)) {
             Icon(
@@ -196,6 +196,7 @@ private fun TabPill(tab: NavTab, progress: () -> Float) {
             style = MaterialTheme.typography.labelLargeEmphasized,
             color = colors.onPrimary,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .clearAndSetSemantics {}
@@ -213,7 +214,7 @@ private fun TabPill(tab: NavTab, progress: () -> Float) {
                         }
                     }
                 }
-                .padding(start = 8.dp),
+                .padding(start = 5.dp),
         )
     }
 }
