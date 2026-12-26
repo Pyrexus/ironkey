@@ -78,13 +78,7 @@ Found a vulnerability? Please follow the [security policy](SECURITY.md).
 
 The GitHub build checks for updates when you open IronKey, once a day. In **Settings → About** you can turn off automatic checks or check manually. You can review the release notes before downloading. Android may ask you to allow installs from IronKey before it shows the installation prompt.
 
-Older prereleases used temporary signing keys. If Android reports a signature conflict, **keep the old app installed until you have made and verified an encrypted backup**. Uninstalling removes your vault.
-
 Every release includes SHA-256 checksums so you can verify your download.
-
-```bash
-sha256sum -c SHA256SUMS.txt
-```
 
 ## Build from source
 
@@ -94,9 +88,9 @@ Run `gradle :androidApp:assembleDebug` for development. See [CONTRIBUTING.md](CO
 
 Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started, and open an [issue](https://github.com/Pyrexus/ironkey/issues) if something is wrong.
 
-If IronKey is useful to you, a star helps others find it.
+If IronKey is useful to you, then star the project to help others find it.
 
 ## License
 
 Released under the [GNU General Public License v3.0](LICENSE).
-Made by [Quanta Lab](https://pyrexus.github.io/ironkey/).
+Project From [Quanta Lab](https://pyrexus.github.io/ironkey/).
