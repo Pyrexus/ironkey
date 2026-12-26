@@ -68,7 +68,9 @@ jobs:
           cd dist
           tools=$(find "$ANDROID_HOME/build-tools" -name apksigner -printf '%h\n' | sort -V | tail -n 1)
           # An accidental key change would make every installed copy reject the update.
-          signer=$("$tools/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          signer=$("$tools/apksigner" verify --print-certs-pem "$apk" |
+            openssl x509 -outform DER | sha256sum | cut -d ' ' -f 1)
+          echo "Release certificate SHA-256 $signer"
           if [[ "$signer" != e32885c7c6c1f5c52d2d349f6c56ca6c4e87906cbf2f997321720ead98211436 ]]; then
             echo '::error::APK signing certificate differs from the IronKey release certificate.'
             exit 1
@@ -80,7 +82,8 @@ jobs:
               exit 1
             fi
           fi
-          sha256sum "$apk" > SHA256SUMS.txt
+          sha256sum "$apk" | tee SHA256SUMS.txt
+          ls -l
 
       - name: Upload APK and checksum
         if: github.ref_type != 'tag'
