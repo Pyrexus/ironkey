@@ -42,10 +42,16 @@ try {
   await tap(app.getByRole('tab', { name: 'Settings' }));
   await snap('settings');
   await tap(app.getByRole('checkbox', { name: 'Violet' }));
-  const modeNow = await page.evaluate(() => document.documentElement.dataset.mode);
-  if (modeNow !== 'dark') {
-    await tap(app.getByRole('checkbox', { name: 'Dark', exact: true }));
+  await wait(800);
+  if ((await page.evaluate(() => document.documentElement.dataset.mode)) !== 'dark') {
+    await app.getByRole('checkbox', { name: 'Dark', exact: true }).first().click({ force: true });
+    await wait(800);
   }
+  if ((await page.evaluate(() => document.documentElement.dataset.palette)) !== 'Violet') {
+    await app.getByRole('checkbox', { name: 'Violet' }).first().click({ force: true });
+    await wait(800);
+  }
+  console.log('THEME STATE:', await page.evaluate(() => document.documentElement.dataset.palette + '/' + document.documentElement.dataset.mode));
   await page.waitForSelector('html[data-palette="Violet"][data-mode="dark"]', { state: 'attached' });
   await snap('theme');
   await tap(app.getByText('Features', { exact: true }));
