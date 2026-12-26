@@ -39,7 +39,7 @@ jobs:
         if: github.ref_type == 'branch' && github.ref_name != 'main'
         run: gradle :core:jvmTest :androidApp:testDebugUnitTest
 
-      - name: Sign the universal release with the in-app updater
+      - name: Sign the universal and offline releases
         env:
           KEYSTORE_BASE64: ${{ secrets.IRONKEY_KEYSTORE_BASE64 }}
           ironkey_KEYSTORE_PATH: ${{ runner.temp }}/ironkey.jks
@@ -56,36 +56,53 @@ jobs:
           trap 'rm -f "$ironkey_KEYSTORE_PATH"' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ironkey_KEYSTORE_PATH"
           unset KEYSTORE_BASE64
-          gradle :androidApp:assembleGithub --no-configuration-cache
+          gradle :androidApp:assembleGithub :androidApp:assembleRelease --no-configuration-cache
 
-      - name: Prepare APK and SHA-256 checksum
+      - name: Build browser extension archive
+        run: |
+          set -euo pipefail
+          cd extension
+          npm install --no-audit --no-fund
+          npm run build
+          cd dist
+          zip -r ../../IronKey-extension-tmp.zip .
+
+      - name: Prepare APKs, extension, and SHA-256 checksums
         run: |
           set -euo pipefail
           mkdir dist
-          # Preserve the exact filename expected by installed updaters.
-          apk=androidApp-universal-github.apk
-          cp androidApp/build/outputs/apk/github/androidApp-github.apk "dist/$apk"
-          cd dist
           tools=$(find "$ANDROID_HOME/build-tools" -name apksigner -printf '%h\n' | sort -V | tail -n 1)
-          # An accidental key change would make every installed copy reject the update.
-          signer=$("$tools/apksigner" verify --print-certs-pem "$apk" |
-            openssl x509 -outform DER | sha256sum | cut -d ' ' -f 1)
-          echo "Release certificate SHA-256 $signer"
-          if [[ "$signer" != e32885c7c6c1f5c52d2d349f6c56ca6c4e87906cbf2f997321720ead98211436 ]]; then
-            echo '::error::APK signing certificate differs from the IronKey release certificate.'
+          # Preserve the exact filename expected by installed updaters.
+          universal_apk=androidApp-universal-github.apk
+          cp androidApp/build/outputs/apk/github/androidApp-github.apk "dist/$universal_apk"
+          version=$("$tools/aapt2" dump badging "dist/$universal_apk" | sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p")
+          if [[ -z "$version" ]]; then
+            echo '::error::Could not read versionName from built APK.'
             exit 1
           fi
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            version=$("$tools/aapt2" dump badging "$apk" | sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p")
-            if [[ -z "$version" || "$GITHUB_REF_NAME" != "v$version" ]]; then
-              echo "::error::Tag must match the built app version v$version"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag must match the built app version v$version"
+            exit 1
+          fi
+          offline_apk="IronKey-v${version}-Offline.apk"
+          ext_zip="IronKey-v${version}-Extension.zip"
+          cp androidApp/build/outputs/apk/release/androidApp-release.apk "dist/$offline_apk"
+          mv IronKey-extension-tmp.zip "dist/$ext_zip"
+          cd dist
+          # An accidental key change would make every installed copy reject the update.
+          for apk in "$universal_apk" "$offline_apk"; do
+            signer=$("$tools/apksigner" verify --print-certs-pem "$apk" |
+              openssl x509 -outform DER | sha256sum | cut -d ' ' -f 1)
+            echo "$apk signing certificate SHA-256 $signer"
+            if [[ "$signer" != e32885c7c6c1f5c52d2d349f6c56ca6c4e87906cbf2f997321720ead98211436 ]]; then
+              echo "::error::$apk signing certificate differs from the IronKey release certificate."
               exit 1
             fi
-          fi
-          sha256sum "$apk" | tee SHA256SUMS.txt
+          done
+          sha256sum "$universal_apk" "$offline_apk" "$ext_zip" | tee SHA256SUMS.txt
           ls -l
 
-      - name: Upload APK and checksum
+      - name: Upload release artifacts
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -93,12 +110,18 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-      - name: Publish tagged release
+      - name: Create draft tagged release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          options=()
+          options=(--draft)
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then options+=(--prerelease); fi
+          notes_file="docs/releases/${GITHUB_REF_NAME}.md"
+          if [[ -f "$notes_file" ]]; then
+            options+=(--notes-file "$notes_file")
+          else
+            options+=(--generate-notes)
+          fi
           gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
-            --title "IronKey $GITHUB_REF_NAME" --generate-notes "${options[@]}"
+            --title "IronKey $GITHUB_REF_NAME" "${options[@]}"
