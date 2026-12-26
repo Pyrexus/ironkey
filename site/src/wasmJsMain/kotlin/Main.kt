@@ -2,34 +2,123 @@
 
 package ironkey
 
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.VerticalScrollbar
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollbarAdapter
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.ComposeViewport
-import ironkey.resources.*
+import ironkey.resources.Res
+import ironkey.resources.accounts_expressive
+import ironkey.resources.film
+import ironkey.resources.hero_banner
+import ironkey.resources.ic_android
+import ironkey.resources.ic_backup
+import ironkey.resources.ic_check
+import ironkey.resources.ic_dark_mode
+import ironkey.resources.ic_download
+import ironkey.resources.ic_extension
+import ironkey.resources.ic_fingerprint
+import ironkey.resources.ic_import_export
+import ironkey.resources.ic_ironkey_mark
+import ironkey.resources.ic_key
+import ironkey.resources.ic_license
+import ironkey.resources.ic_light_mode
+import ironkey.resources.ic_lock
+import ironkey.resources.ic_no_photography
+import ironkey.resources.ic_open_in_new
+import ironkey.resources.ic_palette
+import ironkey.resources.ic_play_arrow
+import ironkey.resources.ic_qr_code_scanner
+import ironkey.resources.ic_search
+import ironkey.resources.ic_shield
+import ironkey.resources.ic_support_agent
+import ironkey.resources.ic_timer
+import ironkey.resources.ic_update
+import ironkey.resources.ic_wifi_off
+import ironkey.resources.import_export_expressive
+import ironkey.resources.settings_expressive
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.events.Event
 
-private const val repo = "https://github.com/Pyrexus/ironkey"
-private const val archive = "v0.2.0-alpha01"
+private const val REPO_URL = "https://github.com/Pyrexus/ironkey"
+private const val TELEGRAM_URL = "https://t.me/pyrexus"
+private const val AUTHOR_URL = "https://github.com/Pyrexus"
+private const val ARCHIVE_TAG = "v0.2.0-alpha01"
 
 fun main() {
     ComposeViewport("compose", configure = { fontFallbackUrl = null }) {
@@ -38,14 +127,33 @@ fun main() {
 }
 
 private fun link(id: String) = document.getElementById(id) as HTMLElement
+
 private fun download(id: String) {
     val file = link(id)
-    if (file.hidden) window.location.href = "$repo/releases" else file.click()
+    if (file.hidden) window.location.href = "$REPO_URL/releases" else file.click()
 }
 
-private fun film() { document.dispatchEvent(Event("play-film")) }
+private fun openUrl(url: String) {
+    window.open(url, "_blank", "noopener")
+}
 
-private enum class Section { Home, Film, Features, Downloads, Credits }
+private fun playFilm() {
+    document.dispatchEvent(Event("play-film"))
+}
+
+private fun showOverview() {
+    document.dispatchEvent(Event("show-overview"))
+}
+
+private enum class Section(val index: Int) {
+    Home(0),
+    Film(1),
+    Features(2),
+    Gallery(3),
+    Theme(4),
+    Downloads(5),
+    Credits(6),
+}
 
 @Composable
 private fun LandingPage() {
@@ -53,66 +161,181 @@ private fun LandingPage() {
     val scope = rememberCoroutineScope()
     fun go(section: Section) {
         scope.launch {
-            if (reduceMotion) list.scrollToItem(section.ordinal) else list.animateScrollToItem(section.ordinal)
+            if (reduceMotion) list.scrollToItem(section.index) else list.animateScrollToItem(section.index)
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(colors.surface)) {
-        val compact = maxWidth < 900.dp
-        val tiny = maxWidth < 510.dp
-        val gutter = if (tiny) 18.dp else 36.dp
-        val width = minOf(maxWidth - gutter * 2, 1200.dp)
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(colors.background)) {
+        val compact = maxWidth < 940.dp
+        val tiny = maxWidth < 520.dp
+        val gutter = if (tiny) 16.dp else 32.dp
+        val width = minOf(maxWidth - gutter * 2, 1220.dp)
         val phone = remember { Demo() }
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.width(width).height(if (tiny) 72.dp else 88.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.clip(MaterialTheme.shapes.medium).clickable { go(Section.Home) }.padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Box(Modifier.size(40.dp).background(colors.primary, RoundedCornerShape(13.dp)), Alignment.Center) {
-                        CompositionLocalProvider(LocalContentColor provides colors.onPrimary) { Symbol(Res.drawable.ic_ironkey_mark, 28) }
+
+        Column(Modifier.fillMaxSize().background(colors.background), horizontalAlignment = Alignment.CenterHorizontally) {
+            // Floating Expressive Navigation Pill
+            FloatingTopNav(
+                width = width,
+                compact = compact,
+                tiny = tiny,
+                currentIndex = list.firstVisibleItemIndex,
+                onNavigate = ::go,
+                modifier = Modifier.padding(top = if (tiny) 10.dp else 14.dp, bottom = if (tiny) 6.dp else 8.dp),
+            )
+
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    state = list,
+                    contentPadding = PaddingValues(top = if (tiny) 10.dp else 16.dp, bottom = 44.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(if (tiny) 58.dp else 92.dp),
+                ) {
+                    item(key = "home", contentType = "home") {
+                        HeroSection(Modifier.width(width), phone, compact, tiny)
                     }
-                    Text("IronKey", fontWeight = FontWeight.ExtraBold, fontSize = 25.sp, letterSpacing = (-1).sp)
+                    item(key = "film", contentType = "film") {
+                        FilmSection(Modifier.width(width), tiny)
+                    }
+                    item(key = "features", contentType = "features") {
+                        FeatureBentoSection(Modifier.width(width), compact, tiny)
+                    }
+                    item(key = "gallery", contentType = "gallery") {
+                        GallerySection(Modifier.width(width), compact, tiny)
+                    }
+                    item(key = "theme", contentType = "theme") {
+                        ThemeStudioSection(Modifier.width(width), compact, tiny)
+                    }
+                    item(key = "downloads", contentType = "downloads") {
+                        DownloadsSection(Modifier.width(width), compact, tiny)
+                    }
+                    item(key = "credits", contentType = "credits") {
+                        FooterSection(Modifier.width(width), compact, tiny)
+                    }
                 }
-                Spacer(Modifier.weight(1f))
+
                 if (!compact) {
-                    TextButton({ go(Section.Film) }) { Text("Film", color = colors.onSurface) }
-                    TextButton({ go(Section.Features) }) { Text("Features", color = colors.onSurface) }
-                    TextButton({ window.open(repo, "_blank", "noopener") }) {
-                        Text("GitHub", color = colors.onSurface)
-                        Spacer(Modifier.width(5.dp))
-                        Symbol(Res.drawable.ic_open_in_new, 16)
-                    }
-                    Spacer(Modifier.weight(1f))
-                }
-                ModeSwitch()
-                if (!tiny) Spacer(Modifier.width(12.dp))
-                if (tiny) {
-                    FilledIconButton({ go(Section.Downloads) }) { Symbol(Res.drawable.ic_download, description = "Downloads") }
-                } else {
-                    Button({ go(Section.Downloads) }, ButtonDefaults.shapes(), Modifier.height(46.dp)) { Text("Downloads") }
+                    VerticalScrollbar(
+                        adapter = rememberScrollbarAdapter(list),
+                        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                    )
                 }
             }
-            Box(Modifier.fillMaxSize()) {
-                LazyColumn(Modifier.fillMaxSize(), state = list, horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(if (tiny) 56.dp else 88.dp)) {
-                    item(key = "home", contentType = "home") {
-                        if (compact) {
-                            Column(Modifier.width(width).padding(top = 28.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(32.dp)) {
-                                Intro(width.value.toInt(), true)
-                                Stage(phone, minOf(width, 540.dp))
-                            }
-                        } else {
-                            Row(Modifier.width(width).padding(top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Intro((width * 0.52f).value.toInt(), false)
-                                Stage(phone, width * 0.48f)
-                            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingTopNav(
+    width: androidx.compose.ui.unit.Dp,
+    compact: Boolean,
+    tiny: Boolean,
+    currentIndex: Int,
+    onNavigate: (Section) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.width(width),
+        shape = CircleShape,
+        color = colors.surfaceContainerHigh,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.65f)),
+        shadowElevation = 1.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(if (tiny) 58.dp else 64.dp)
+                .padding(horizontal = if (tiny) 10.dp else 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable { onNavigate(Section.Home) }
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+            ) {
+                ShapedBadge(
+                    shape = MaterialShapes.Cookie9Sided.toShape(),
+                    containerColor = colors.primary,
+                    contentColor = colors.onPrimary,
+                    size = 36.dp,
+                ) {
+                    Symbol(Res.drawable.ic_ironkey_mark, 20, tint = colors.onPrimary)
+                }
+                Text(
+                    text = "IronKey",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 20.sp,
+                    letterSpacing = (-0.6).sp,
+                    color = colors.onSurface,
+                )
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            if (!compact) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val items = listOf(
+                        Section.Film to "Film",
+                        Section.Features to "Features",
+                        Section.Gallery to "Gallery",
+                        Section.Theme to "Theme",
+                    )
+                    for ((section, label) in items) {
+                        val active = currentIndex == section.index
+                        val pillBg by animateColorAsState(
+                            if (active) colors.primaryContainer else Color.Transparent,
+                            if (reduceMotion) snap() else tween(200),
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = pillBg,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable { onNavigate(section) },
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 15.dp, vertical = 9.dp),
+                            )
                         }
                     }
-                    item(key = "film", contentType = "film") { FilmFrame(Modifier.width(width), tiny) }
-                    item(key = "features", contentType = "features") { Features(Modifier.width(width), compact, tiny) }
-                    item(key = "downloads", contentType = "downloads") { Downloads(Modifier.width(width), compact, tiny) }
-                    item(key = "credits", contentType = "credits") { Credits(Modifier.width(width)) }
+                    TextButton(onClick = { openUrl(REPO_URL) }, shapes = ButtonDefaults.shapes()) {
+                        Text("GitHub", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                        Spacer(Modifier.width(4.dp))
+                        Symbol(Res.drawable.ic_open_in_new, 15, tint = colors.onSurfaceVariant)
+                    }
                 }
-                if (!compact) VerticalScrollbar(rememberScrollbarAdapter(list), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                Spacer(Modifier.weight(1f))
+            }
+
+            ModeSwitch()
+            Spacer(Modifier.width(if (tiny) 4.dp else 8.dp))
+            if (tiny) {
+                FilledIconButton(
+                    onClick = { onNavigate(Section.Downloads) },
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Symbol(Res.drawable.ic_download, 20, "Downloads", tint = colors.onPrimary)
+                }
+            } else {
+                Button(
+                    onClick = { onNavigate(Section.Downloads) },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    modifier = Modifier.height(44.dp),
+                ) {
+                    Symbol(Res.drawable.ic_download, 18)
+                    Spacer(Modifier.width(7.dp))
+                    Text("Downloads", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                }
             }
         }
     }
@@ -121,67 +344,134 @@ private fun LandingPage() {
 @Composable
 fun ModeSwitch() {
     val prefs = appearance.current
-    IconButton(onClick = { prefs.dark = !prefs.dark }) {
-        if (prefs.dark) Symbol(Res.drawable.ic_light_mode, 24, "Light mode")
-        else Symbol(Res.drawable.ic_dark_mode, 24, "Dark mode")
+    IconButton(
+        onClick = { prefs.toggleDark() },
+        shapes = IconButtonDefaults.shapes(),
+    ) {
+        if (prefs.dark) {
+            Symbol(Res.drawable.ic_light_mode, 22, "Light mode", tint = colors.onSurface)
+        } else {
+            Symbol(Res.drawable.ic_dark_mode, 22, "Dark mode", tint = colors.onSurface)
+        }
     }
 }
 
 @Composable
-private fun Intro(width: Int, compact: Boolean) {
-    val size = (width * 0.153f).coerceAtMost(94f)
-    Column(Modifier.width(width.dp), horizontalAlignment = if (compact) Alignment.CenterHorizontally else Alignment.Start) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CompositionLocalProvider(LocalContentColor provides colors.primary) {
-                Symbol(Res.drawable.ic_wifi_off, 19)
-                Text("Offline authenticator", fontSize = 16.sp, fontWeight = FontWeight.Medium)
+private fun HeroSection(
+    modifier: Modifier,
+    phone: Demo,
+    compact: Boolean,
+    tiny: Boolean,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(28.dp)) {
+        if (compact) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(32.dp),
+            ) {
+                HeroCopy(Modifier.fillMaxWidth(), compact = true, tiny = tiny)
+                Stage(phone, minOf(520.dp, if (tiny) 360.dp else 520.dp))
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(28.dp),
+            ) {
+                HeroCopy(Modifier.weight(1.06f), compact = false, tiny = false)
+                Stage(phone, 540.dp)
             }
         }
-        Spacer(Modifier.height(19.dp))
-        for ((i, line) in listOf("Your codes.", "Your device.").withIndex()) {
-            Text(line, Modifier.semantics { heading() }, color = if (i == 0) colors.onSurface else colors.primary,
-                fontSize = size.sp, lineHeight = (size * 1.06f).sp, letterSpacing = (-size * 0.043f).sp,
-                fontWeight = FontWeight.ExtraBold, maxLines = 1)
+
+        // Clean Expressive Highlights Strip
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp, if (compact) Alignment.CenterHorizontally else Alignment.Start),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            PillTag("Android & Browser Extension", Res.drawable.ic_shield, colors.primaryContainer, colors.onPrimaryContainer)
+            PillTag("AES-256-GCM Encryption", Res.drawable.ic_lock, colors.secondaryContainer, colors.onSecondaryContainer)
+            PillTag("Zero Tracking · Offline", Res.drawable.ic_wifi_off, colors.tertiaryContainer, colors.onTertiaryContainer)
+            PillTag("Google Sans Flex · M3E", Res.drawable.ic_palette, colors.surfaceContainerHigh, colors.onSurface)
+            PillTag("GPL-3.0 Open Source", Res.drawable.ic_license, colors.surfaceContainerHigh, colors.onSurface)
         }
-        Spacer(Modifier.height(21.dp))
-        Text("Generate two-factor codes offline on Android or in your browser. Free, open source and private.",
-            Modifier.widthIn(max = 475.dp), color = colors.onSurfaceVariant,
-            fontSize = if (width < 420) 17.sp else 20.sp, lineHeight = if (width < 420) 25.sp else 30.sp,
-            textAlign = if (compact) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start)
+    }
+}
+
+@Composable
+private fun HeroCopy(modifier: Modifier, compact: Boolean, tiny: Boolean) {
+    val prefs = appearance.current
+    val headlineSize = if (tiny) 48.sp else if (compact) 62.sp else 78.sp
+    Column(
+        modifier = modifier,
+        horizontalAlignment = if (compact) Alignment.CenterHorizontally else Alignment.Start,
+    ) {
+        PillTag(
+            label = "Material 3 Expressive · Quanta Lab",
+            icon = Res.drawable.ic_wifi_off,
+            containerColor = colors.primaryContainer,
+            contentColor = colors.onPrimaryContainer,
+        )
+        Spacer(Modifier.height(22.dp))
+        Text(
+            text = "Your codes.",
+            modifier = Modifier.semantics { heading() },
+            color = colors.onSurface,
+            fontSize = headlineSize,
+            lineHeight = (headlineSize.value * 1.02f).sp,
+            letterSpacing = (-headlineSize.value * 0.045f).sp,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = if (compact) TextAlign.Center else TextAlign.Start,
+        )
+        Text(
+            text = "Your device.",
+            modifier = Modifier.semantics { heading() },
+            color = colors.primary,
+            fontSize = headlineSize,
+            lineHeight = (headlineSize.value * 1.02f).sp,
+            letterSpacing = (-headlineSize.value * 0.045f).sp,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = if (compact) TextAlign.Center else TextAlign.Start,
+        )
+        Spacer(Modifier.height(20.dp))
+        Text(
+            text = "A fast, private, open-source two-factor authenticator crafted in pure Jetpack Compose and Material You Expressive. Available for Android and as a browser extension — no account, no cloud, no tracking.",
+            modifier = Modifier.widthIn(max = 520.dp),
+            color = colors.onSurfaceVariant,
+            fontSize = if (tiny) 16.sp else 18.sp,
+            lineHeight = if (tiny) 24.sp else 28.sp,
+            textAlign = if (compact) TextAlign.Center else TextAlign.Start,
+        )
         Spacer(Modifier.height(28.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp, if (compact) Alignment.CenterHorizontally else Alignment.Start),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp, if (compact) Alignment.CenterHorizontally else Alignment.Start),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             Action("Android APK", Res.drawable.ic_android) { download("apk") }
-            Action("Extension", Res.drawable.ic_extension, true) { download("extension") }
-            TextButton({ film() }, Modifier.height(56.dp)) {
-                Symbol(Res.drawable.ic_play_arrow, 23)
-                Text("Watch film")
-            }
+            Action("Extension", Res.drawable.ic_extension, tonal = true) { download("extension") }
+            Action("Watch film", Res.drawable.ic_play_arrow, outlined = true) { playFilm() }
         }
         Spacer(Modifier.height(24.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Swatches(compact = width < 370)
-            if (width >= 335) {
-                Spacer(Modifier.width(10.dp))
-                Text(appearance.current.palette.name, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-            }
-        }
-    }
-}
-
-@Composable
-private fun FilmFrame(modifier: Modifier, tiny: Boolean) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(22.dp)) {
-        Title("IronKey in 24 seconds", tiny)
-        Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(if (tiny) 22.dp else 42.dp))
-            .background(colors.surfaceContainer).clickable(onClickLabel = "Play film") { film() }) {
-            Image(painterResource(Res.drawable.film), "IronKey product film", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-            Row(Modifier.align(Alignment.BottomEnd).padding(if (tiny) 12.dp else 30.dp)
-                .background(Color.White, MaterialTheme.shapes.extraLarge).padding(horizontal = 18.dp, vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                CompositionLocalProvider(LocalContentColor provides Color(0xFF132142)) {
-                    Symbol(Res.drawable.ic_play_arrow, 24)
-                    Text(" Play in 4K", style = MaterialTheme.typography.labelLarge)
+        Surface(
+            shape = CircleShape,
+            color = colors.surfaceContainer,
+            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f)),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Swatches(compact = tiny)
+                if (!tiny) {
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = prefs.palette.name,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
                 }
             }
         }
@@ -189,42 +479,297 @@ private fun FilmFrame(modifier: Modifier, tiny: Boolean) {
 }
 
 @Composable
-private fun Title(title: String, tiny: Boolean) {
-    Text(title, Modifier.semantics { heading() }, fontWeight = FontWeight.Bold,
-        fontSize = if (tiny) 34.sp else 52.sp, letterSpacing = if (tiny) (-1.5).sp else (-2.5).sp)
-}
-
-@Composable
-private fun Features(modifier: Modifier, compact: Boolean, tiny: Boolean) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Title("Inside the app", tiny)
-            FilledTonalButton({ document.dispatchEvent(Event("show-overview")) }) {
-                Text("View overview")
-                Spacer(Modifier.width(8.dp))
-                Symbol(Res.drawable.ic_open_in_new, 18)
-            }
-        }
-        val titles = listOf("Find a code fast", "Keep your vault private", "Bring your accounts")
-        val descriptions = listOf(
-            "Search by name, pin favorites and tap to copy. IronKey supports both time-based and counter-based codes.",
-            "Lock the app with a fingerprint or device credential. Your secrets stay encrypted on your device with AES-256-GCM.",
-            "Scan QR codes or import from Google Authenticator, Aegis or 2FAS. Save a password-protected .ik backup for your next phone.",
+private fun SectionHeading(
+    eyebrow: String,
+    title: String,
+    subtitle: String? = null,
+    tiny: Boolean,
+    center: Boolean = false,
+) {
+    Column(
+        horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PillTag(
+            label = eyebrow,
+            containerColor = colors.secondaryContainer,
+            contentColor = colors.onSecondaryContainer,
         )
-        val images = listOf(Res.drawable.accounts_expressive, Res.drawable.settings_expressive, Res.drawable.import_export_expressive)
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            for (i in titles.indices) {
-                val tint = listOf(colors.primaryContainer, colors.tertiaryContainer, Color(0xFFFFE3AC))[i]
-                Column((if (compact) Modifier.fillMaxWidth() else Modifier.weight(1f)).background(tint, RoundedCornerShape(32.dp))
-                    .padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Column(Modifier.fillMaxWidth().heightIn(min = if (compact) 0.dp else 185.dp)) {
-                        Text(titles[i], color = if (i == 0) colors.onSurface else Color(0xFF122038), style = MaterialTheme.typography.titleLarge)
-                        Spacer(Modifier.height(10.dp))
-                        Text(descriptions[i], color = if (i == 0) colors.onSurface else Color(0xFF233449), lineHeight = 24.sp)
+        Text(
+            text = title,
+            modifier = Modifier.semantics { heading() },
+            color = colors.onSurface,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = if (tiny) 32.sp else 46.sp,
+            lineHeight = if (tiny) 36.sp else 50.sp,
+            letterSpacing = if (tiny) (-1.2).sp else (-2.0).sp,
+            textAlign = if (center) TextAlign.Center else TextAlign.Start,
+        )
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.widthIn(max = 620.dp),
+                textAlign = if (center) TextAlign.Center else TextAlign.Start,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FilmSection(modifier: Modifier, tiny: Boolean) {
+    val pulse = if (reduceMotion) null else rememberInfiniteTransition().animateFloat(
+        initialValue = 1f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(tween(1900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+    )
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        SectionHeading(
+            eyebrow = "4K PRODUCT FILM · 24 SECONDS",
+            title = "See IronKey in motion",
+            subtitle = "Scalloped Material shapes, smooth wavy countdowns, rolling digits and fluid expressive transitions — captured straight from the app.",
+            tiny = tiny,
+        )
+
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            if (!tiny) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 18.dp, y = (-20).dp)
+                        .size(96.dp)
+                        .background(colors.tertiaryContainer.copy(alpha = 0.78f), MaterialShapes.SoftBurst.toShape()),
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .offset(x = (-18).dp, y = 18.dp)
+                        .size(84.dp)
+                        .background(colors.primaryContainer.copy(alpha = 0.85f), MaterialShapes.Clover4Leaf.toShape()),
+                )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(if (tiny) 24.dp else 34.dp),
+                color = colors.surfaceContainer,
+                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.65f)),
+                shadowElevation = 4.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 880.dp)
+                    .clip(RoundedCornerShape(if (tiny) 24.dp else 34.dp))
+                    .clickable(role = Role.Button, onClickLabel = "Play film") { playFilm() },
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    // Completely unobstructed 16:9 cinema poster
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 9f)
+                            .background(Color(0xFF0A0D16)),
+                    ) {
+                        Image(
+                            painter = painterResource(Res.drawable.film),
+                            contentDescription = "IronKey Material 3 Expressive 4K promo video",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
-                    Spacer(Modifier.height(20.dp))
-                    Image(painterResource(images[i]), titles[i] + " on Android",
-                        Modifier.widthIn(max = 238.dp).fillMaxWidth().aspectRatio(459f / 1024f).clip(RoundedCornerShape(25.dp)))
+
+                    // Clean expressive player bar beneath the video
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = if (tiny) 14.dp else 24.dp, vertical = if (tiny) 12.dp else 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(if (tiny) 44.dp else 52.dp)
+                                .graphicsLayer {
+                                    val s = pulse?.value ?: 1f
+                                    scaleX = s
+                                    scaleY = s
+                                }
+                                .background(colors.primary, MaterialShapes.Cookie9Sided.toShape()),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Symbol(
+                                resource = Res.drawable.ic_play_arrow,
+                                size = if (tiny) 24 else 28,
+                                tint = colors.onPrimary,
+                            )
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = "IronKey Product Tour",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.onSurface,
+                                maxLines = 1,
+                            )
+                            Text(
+                                text = "4K UHD · 24 seconds · Material 3 Expressive",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                        Button(
+                            onClick = ::playFilm,
+                            shapes = ButtonDefaults.shapes(),
+                            contentPadding = PaddingValues(horizontal = if (tiny) 14.dp else 22.dp),
+                            modifier = Modifier.height(if (tiny) 40.dp else 46.dp),
+                        ) {
+                            Symbol(Res.drawable.ic_play_arrow, 18)
+                            Spacer(Modifier.width(5.dp))
+                            Text(if (tiny) "Play" else "Play in 4K", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class BentoFeature(
+    val title: String,
+    val body: String,
+    val icon: DrawableResource,
+    val shape: @Composable () -> Shape,
+    val accent: Int, // 0=primary, 1=secondary, 2=tertiary, 3=surface
+)
+
+@Composable
+private fun FeatureBentoSection(modifier: Modifier, compact: Boolean, tiny: Boolean) {
+    val features = remember {
+        listOf(
+            BentoFeature(
+                "Offline & Encrypted",
+                "Zero cloud, zero telemetry, zero tracking. Every secret is encrypted at rest with AES-256-GCM using hardware-backed keys where available.",
+                Res.drawable.ic_wifi_off,
+                { MaterialShapes.Cookie9Sided.toShape() },
+                0,
+            ),
+            BentoFeature(
+                "QR & Batch Migration",
+                "Scan QR codes, decode gallery images, paste otpauth:// links, or migrate from Google Authenticator multi-QR, Aegis, 2FAS and andOTP with duplicate detection.",
+                Res.drawable.ic_qr_code_scanner,
+                { MaterialShapes.Clover4Leaf.toShape() },
+                1,
+            ),
+            BentoFeature(
+                "Fast & Standards-Based",
+                "Instant search, pinned favorites, groups, and smooth performance across thousands of accounts. RFC 6238/4226 TOTP & HOTP with SHA-1/256/512 and 6–8 digits.",
+                Res.drawable.ic_search,
+                { MaterialShapes.SoftBurst.toShape() },
+                2,
+            ),
+            BentoFeature(
+                "Material 3 Expressive",
+                "Google Sans Flex variable typography, floating pill navigation, silky wavy progress indicators, rolling digit animations, Light/Dark/AMOLED and dynamic color.",
+                Res.drawable.ic_palette,
+                { MaterialShapes.Flower.toShape() },
+                3,
+            ),
+            BentoFeature(
+                "Biometric & Screen Guard",
+                "Lock your vault with fingerprint, face or device credential. Block screenshots and recents previews, hide codes until tapped, and auto-clear the clipboard.",
+                Res.drawable.ic_fingerprint,
+                { MaterialShapes.Cookie6Sided.toShape() },
+                3,
+            ),
+            BentoFeature(
+                "Encrypted .ik Backups",
+                "Export password-protected AES-256-GCM vault backups anytime and restore them cleanly on your next phone — completely under your control.",
+                Res.drawable.ic_backup,
+                { MaterialShapes.Cookie12Sided.toShape() },
+                3,
+            ),
+            BentoFeature(
+                "Android + Web Extension",
+                "Run IronKey as a universal Android APK with optional verified GitHub in-app updates, or load the Manifest V3 browser extension in Chrome, Edge & Firefox.",
+                Res.drawable.ic_extension,
+                { MaterialShapes.Cookie9Sided.toShape() },
+                0,
+            ),
+            BentoFeature(
+                "No Screenshots. No Leaks.",
+                "Tap-to-reveal keeps codes hidden in public, FLAG_SECURE blocks captures, and copied codes automatically expire from your clipboard.",
+                Res.drawable.ic_no_photography,
+                { MaterialShapes.SoftBurst.toShape() },
+                2,
+            ),
+            BentoFeature(
+                "100% Open Source",
+                "Released under GNU GPL-3.0 by Quanta Lab with reproducible SHA-256 checksums on every release — verify everything yourself.",
+                Res.drawable.ic_license,
+                { MaterialShapes.Clover4Leaf.toShape() },
+                1,
+            ),
+        )
+    }
+
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(26.dp)) {
+        SectionHeading(
+            eyebrow = "CLEAN UI & FEATURES",
+            title = "Crafted for speed, engineered for privacy",
+            subtitle = "Every detail uses authentic Material 3 Expressive components, shapes, motion physics and tonal palettes — with zero bloat.",
+            tiny = tiny,
+        )
+
+        val columns = if (tiny) 1 else if (compact) 2 else 3
+        val rows = features.chunked(columns)
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            for (row in rows) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    for (feature in row) {
+                        val (container, onContainer, badgeBg, badgeFg) = when (feature.accent) {
+                            0 -> listOf(colors.primaryContainer, colors.onPrimaryContainer, colors.primary, colors.onPrimary)
+                            1 -> listOf(colors.secondaryContainer, colors.onSecondaryContainer, colors.secondary, colors.onSecondary)
+                            2 -> listOf(colors.tertiaryContainer, colors.onTertiaryContainer, colors.tertiary, colors.onTertiary)
+                            else -> listOf(colors.surfaceContainer, colors.onSurface, colors.primaryContainer, colors.onPrimaryContainer)
+                        }
+                        val secondaryText = if (feature.accent == 3) colors.onSurfaceVariant else onContainer.copy(alpha = 0.86f)
+                        Surface(
+                            shape = RoundedCornerShape(28.dp),
+                            color = container,
+                            border = if (feature.accent == 3) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f)) else null,
+                            modifier = Modifier.weight(1f).heightIn(min = if (tiny) 0.dp else 210.dp),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(24.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                ShapedIcon(
+                                    resource = feature.icon,
+                                    shape = feature.shape(),
+                                    containerColor = badgeBg,
+                                    contentColor = badgeFg,
+                                    size = 52.dp,
+                                    iconSize = 24,
+                                )
+                                Text(
+                                    text = feature.title,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = onContainer,
+                                )
+                                Text(
+                                    text = feature.body,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = secondaryText,
+                                    lineHeight = 22.sp,
+                                )
+                            }
+                        }
+                    }
+                    repeat(columns - row.size) {
+                        Spacer(Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -232,48 +777,454 @@ private fun Features(modifier: Modifier, compact: Boolean, tiny: Boolean) {
 }
 
 @Composable
-private fun Downloads(modifier: Modifier, compact: Boolean, tiny: Boolean) {
+private fun GallerySection(modifier: Modifier, compact: Boolean, tiny: Boolean) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            SectionHeading(
+                eyebrow = "APP SCREENSHOTS",
+                title = "Inside the app",
+                subtitle = "Real captures from IronKey for Android showcasing the expressive vault, Rose dark settings, and import tools.",
+                tiny = tiny,
+            )
+            FilledTonalButton(
+                onClick = ::showOverview,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.height(48.dp).align(Alignment.Bottom),
+            ) {
+                Text("View overview", style = MaterialTheme.typography.labelLarge)
+                Spacer(Modifier.width(7.dp))
+                Symbol(Res.drawable.ic_open_in_new, 17)
+            }
+        }
+
+        // README Hero Banner Showcase
+        Surface(
+            shape = RoundedCornerShape(if (tiny) 22.dp else 34.dp),
+            color = colors.surfaceContainer,
+            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.5f)),
+            shadowElevation = 2.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(if (tiny) 22.dp else 34.dp))
+                .clickable(role = Role.Button, onClickLabel = "Enlarge IronKey overview") { showOverview() },
+        ) {
+            Image(
+                painter = painterResource(Res.drawable.hero_banner),
+                contentDescription = "IronKey Material 3 Expressive overview banner",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().aspectRatio(1200f / 640f),
+            )
+        }
+
+        // 3 Real Android Screenshots (fully theme-aware containers!)
+        val items = listOf(
+            Triple(
+                "Accounts · Expressive",
+                "Search instantly, pin favorites, watch the smooth wavy timer and tap any card to copy.",
+                Res.drawable.accounts_expressive to Res.drawable.ic_shield,
+            ),
+            Triple(
+                "Settings · Dark Rose",
+                "Segmented cards, Dynamic Color, curated Material You palettes, biometric lock & privacy controls.",
+                Res.drawable.settings_expressive to Res.drawable.ic_palette,
+            ),
+            Triple(
+                "Import / Export",
+                "Scan QR codes, decode gallery images, migrate from Google Authenticator, Aegis or 2FAS, and export .ik backups.",
+                Res.drawable.import_export_expressive to Res.drawable.ic_import_export,
+            ),
+        )
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            items.forEachIndexed { idx, (title, body, media) ->
+                val (container, onContainer, badgeBg, badgeFg) = when (idx) {
+                    0 -> listOf(colors.primaryContainer, colors.onPrimaryContainer, colors.primary, colors.onPrimary)
+                    1 -> listOf(colors.secondaryContainer, colors.onSecondaryContainer, colors.secondary, colors.onSecondary)
+                    else -> listOf(colors.tertiaryContainer, colors.onTertiaryContainer, colors.tertiary, colors.onTertiary)
+                }
+                val shape = when (idx) {
+                    0 -> MaterialShapes.Cookie9Sided.toShape()
+                    1 -> MaterialShapes.Clover4Leaf.toShape()
+                    else -> MaterialShapes.Cookie6Sided.toShape()
+                }
+                Surface(
+                    shape = RoundedCornerShape(32.dp),
+                    color = container,
+                    modifier = if (compact) Modifier.fillMaxWidth() else Modifier.weight(1f),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().heightIn(min = if (compact) 0.dp else 138.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            ShapedIcon(media.second, shape, badgeBg, badgeFg, size = 44.dp, iconSize = 21)
+                            Text(title, style = MaterialTheme.typography.titleLarge, color = onContainer)
+                            Text(body, style = MaterialTheme.typography.bodyMedium, color = onContainer.copy(alpha = 0.86f))
+                        }
+                        Box(
+                            modifier = Modifier
+                                .widthIn(max = 248.dp)
+                                .fillMaxWidth()
+                                .shadow(4.dp, RoundedCornerShape(28.dp))
+                                .background(Color(0xFF14161D), RoundedCornerShape(28.dp))
+                                .border(1.5.dp, Color(0xFF3E4454), RoundedCornerShape(28.dp))
+                                .padding(5.dp),
+                        ) {
+                            Image(
+                                painter = painterResource(media.first),
+                                contentDescription = "$title screenshot on Android",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(459f / 1024f)
+                                    .clip(RoundedCornerShape(23.dp)),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeStudioSection(modifier: Modifier, compact: Boolean, tiny: Boolean) {
+    val prefs = appearance.current
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(if (tiny) 28.dp else 38.dp),
+        color = colors.surfaceContainer,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.5f)),
+    ) {
+        Column(
+            modifier = Modifier.padding(if (tiny) 22.dp else 40.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            SectionHeading(
+                eyebrow = "LIVE THEME STUDIO",
+                title = "Make it yours",
+                subtitle = "Test IronKey's Material You palettes and Light, Dark & AMOLED modes right now. Every surface, icon and control across the site responds smoothly.",
+                tiny = tiny,
+            )
+
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = colors.surfaceContainerHigh,
+                    modifier = if (compact) Modifier.fillMaxWidth() else Modifier.weight(1f),
+                ) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Surface mode", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                        ModeSegmentedToggle(modifier = Modifier.fillMaxWidth())
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = colors.surfaceContainerHigh,
+                    modifier = if (compact) Modifier.fillMaxWidth() else Modifier.weight(1.25f),
+                ) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Accent palette", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                            PillTag(prefs.palette.name, containerColor = colors.primary, contentColor = colors.onPrimary)
+                        }
+                        Swatches(compact = tiny)
+                    }
+                }
+            }
+
+            // Live tonal role preview chips
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                RoleChip("Primary", colors.primary, colors.onPrimary)
+                RoleChip("Primary Container", colors.primaryContainer, colors.onPrimaryContainer)
+                RoleChip("Secondary Container", colors.secondaryContainer, colors.onSecondaryContainer)
+                RoleChip("Tertiary Container", colors.tertiaryContainer, colors.onTertiaryContainer)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoleChip(label: String, bg: Color, fg: Color) {
+    Surface(shape = CircleShape, color = bg, contentColor = fg) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            Box(Modifier.size(10.dp).background(fg, CircleShape))
+            Text(label, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun DownloadsSection(modifier: Modifier, compact: Boolean, tiny: Boolean) {
     var revision by remember { mutableIntStateOf(0) }
     DisposableEffect(Unit) {
         val refresh: (Event) -> Unit = { revision++ }
         document.addEventListener("releases-ready", refresh)
         onDispose { document.removeEventListener("releases-ready", refresh) }
     }
-    Column(modifier.background(colors.surfaceContainer, RoundedCornerShape(36.dp)).padding(if (tiny) 22.dp else 44.dp),
-        verticalArrangement = Arrangement.spacedBy(25.dp)) {
-        Title("Get IronKey", tiny)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-            for (id in listOf("apk", "extension")) {
-                val android = id == "apk"
-                val version = remember(revision, id) { link(id).getAttribute("data-version") ?: "Archived preview · $archive" }
-                Column(if (compact) Modifier.fillMaxWidth() else Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(if (android) "Android" else "Browser extension", style = MaterialTheme.typography.titleLarge)
-                    Text(if (android) "Universal APK" else "Chrome, Edge and Firefox · MV3 ZIP", color = colors.onSurfaceVariant)
-                    if (!link(id).hidden) Text(version, style = MaterialTheme.typography.bodyMedium)
-                    Action(if (link(id).hidden) "View releases" else if (android) "Download APK" else "Download ZIP",
-                        if (android) Res.drawable.ic_android else Res.drawable.ic_extension, !android) { download(id) }
+
+    val apkVersion = remember(revision) { link("apk").getAttribute("data-version") ?: "Archived preview · $ARCHIVE_TAG" }
+    val extVersion = remember(revision) { link("extension").getAttribute("data-version") ?: "Archived preview · $ARCHIVE_TAG" }
+    val apkHidden = remember(revision) { link("apk").hidden }
+    val extHidden = remember(revision) { link("extension").hidden }
+    val checksumHidden = remember(revision) { link("checksum").hidden }
+    val legacyKey = remember(revision) { link("apk").getAttribute("href")?.endsWith("-release.apk") == true }
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(if (tiny) 28.dp else 40.dp),
+        color = colors.surfaceContainerHigh,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f)),
+    ) {
+        Column(
+            modifier = Modifier.padding(if (tiny) 22.dp else 44.dp),
+            verticalArrangement = Arrangement.spacedBy(26.dp),
+        ) {
+            SectionHeading(
+                eyebrow = "LATEST RELEASES",
+                title = "Get IronKey",
+                subtitle = "Download the latest verified GitHub release directly — universal APK for Android and Manifest V3 ZIP for desktop browsers.",
+                tiny = tiny,
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                @Composable
+                fun androidCard(mod: Modifier) {
+                    Surface(
+                        shape = RoundedCornerShape(30.dp),
+                        color = colors.primaryContainer,
+                        modifier = mod,
+                    ) {
+                        Column(Modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                ShapedIcon(Res.drawable.ic_android, MaterialShapes.Cookie9Sided.toShape(), colors.primary, colors.onPrimary, size = 56.dp, iconSize = 28)
+                                PillTag(apkVersion, containerColor = colors.surfaceContainerLowest, contentColor = colors.onSurface)
+                            }
+                            Text("Android", style = MaterialTheme.typography.headlineMedium, color = colors.onPrimaryContainer)
+                            Text(
+                                "Universal APK with verified in-app GitHub updates. Works offline with zero telemetry.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onPrimaryContainer.copy(alpha = 0.86f),
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Action(
+                                    label = if (apkHidden) "View releases" else "Download APK",
+                                    icon = Res.drawable.ic_download,
+                                ) { download("apk") }
+                                if (!checksumHidden) {
+                                    Action("SHA-256", Res.drawable.ic_check, tonal = true) { download("checksum") }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                @Composable
+                fun extensionCard(mod: Modifier) {
+                    Surface(
+                        shape = RoundedCornerShape(30.dp),
+                        color = colors.secondaryContainer,
+                        modifier = mod,
+                    ) {
+                        Column(Modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                ShapedIcon(Res.drawable.ic_extension, MaterialShapes.Clover4Leaf.toShape(), colors.secondary, colors.onSecondary, size = 56.dp, iconSize = 28)
+                                PillTag(extVersion, containerColor = colors.surfaceContainerLowest, contentColor = colors.onSurface)
+                            }
+                            Text("Browser extension", style = MaterialTheme.typography.headlineMedium, color = colors.onSecondaryContainer)
+                            Text(
+                                "Manifest V3 ZIP compatible with Chrome, Edge & Firefox. Keep your offline codes right beside your browser.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSecondaryContainer.copy(alpha = 0.86f),
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Action(
+                                    label = if (extHidden) "View releases" else "Download ZIP",
+                                    icon = Res.drawable.ic_download,
+                                ) { download("extension") }
+                            }
+                        }
+                    }
+                }
+
+                if (compact) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        androidCard(Modifier.fillMaxWidth())
+                        extensionCard(Modifier.fillMaxWidth())
+                    }
+                } else {
+                    androidCard(Modifier.weight(1f))
+                    extensionCard(Modifier.weight(1f))
                 }
             }
-        }
-        if (link("apk").getAttribute("href")?.endsWith("-release.apk") == true) {
-            Text("This Android preview uses an older signing key. Make and verify an encrypted backup before uninstalling to switch builds.",
-                color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        }
-        FlowRow {
-            if (!link("checksum").hidden) TextButton({ download("checksum") }) { Text("APK checksums") }
-            TextButton({ window.location.href = "$repo/releases" }) { Text("Release notes") }
+
+            if (legacyKey) {
+                Surface(shape = RoundedCornerShape(18.dp), color = colors.surfaceContainer) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Symbol(Res.drawable.ic_update, 20, tint = colors.primary)
+                        Text(
+                            "This Android preview uses an older signing key. Make and verify an encrypted backup before uninstalling to switch builds.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                PillTag("Windows · macOS · Linux coming soon", Res.drawable.ic_key, colors.surfaceContainer, colors.onSurfaceVariant)
+                PillTag("Verify: sha256sum -c SHA256SUMS.txt", Res.drawable.ic_lock, colors.surfaceContainer, colors.onSurfaceVariant)
+                TextButton(onClick = { openUrl("$REPO_URL/releases") }, shapes = ButtonDefaults.shapes()) {
+                    Text("Release notes")
+                    Spacer(Modifier.width(4.dp))
+                    Symbol(Res.drawable.ic_open_in_new, 15)
+                }
+                TextButton(onClick = { openUrl("$REPO_URL/blob/main/SECURITY.md") }, shapes = ButtonDefaults.shapes()) {
+                    Text("Security policy")
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun Credits(modifier: Modifier) {
-    FlowRow(modifier.padding(bottom = 36.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("A project by Quanta Lab", Modifier.padding(vertical = 14.dp), fontWeight = FontWeight.Bold)
-        for ((text, url) in listOf("Telegram @pyrexus" to "https://t.me/pyrexus", "GitHub" to repo,
-            "Web design by Ayush K" to "https://github.com/Pyrexus")) {
-            TextButton({ window.location.href = url }) { Text(text, fontSize = 14.sp) }
+private fun FooterSection(modifier: Modifier, compact: Boolean, tiny: Boolean) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(if (tiny) 26.dp else 34.dp),
+        color = colors.surfaceContainer,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f)),
+    ) {
+        Column(
+            modifier = Modifier.padding(if (tiny) 22.dp else 36.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp),
+        ) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    ShapedBadge(
+                        shape = MaterialShapes.Cookie9Sided.toShape(),
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary,
+                        size = 44.dp,
+                    ) {
+                        Symbol(Res.drawable.ic_ironkey_mark, 24, tint = colors.onPrimary)
+                    }
+                    Column {
+                        Text("IronKey", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = colors.onSurface)
+                        Text("A project from Quanta Lab · GNU GPL-3.0", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                }
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilledTonalButton(
+                        onClick = { openUrl(TELEGRAM_URL) },
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
+                        Symbol(Res.drawable.ic_support_agent, 18)
+                        Spacer(Modifier.width(7.dp))
+                        Text("Telegram @pyrexus", style = MaterialTheme.typography.labelLarge)
+                    }
+                    TextButton(onClick = { openUrl(REPO_URL) }, shapes = ButtonDefaults.shapes()) {
+                        Text("GitHub")
+                        Spacer(Modifier.width(4.dp))
+                        Symbol(Res.drawable.ic_open_in_new, 15)
+                    }
+                    TextButton(onClick = { openUrl("$REPO_URL/releases") }, shapes = ButtonDefaults.shapes()) {
+                        Text("Releases")
+                    }
+                }
+            }
+
+            HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = if (compact) Arrangement.Center else Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (!compact) {
+                    Text(
+                        text = "Built with Jetpack Compose Multiplatform & Material 3 Expressive",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button) { openUrl(AUTHOR_URL) }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = "Web design by",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "Ayush K",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.primary,
+                    )
+                }
+            }
         }
     }
 }

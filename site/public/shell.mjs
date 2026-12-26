@@ -19,9 +19,21 @@ const root = document.documentElement;
 root.dataset.motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduce' : 'full';
 root.dataset.mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 try {
-  root.dataset.mode = localStorage.getItem('ironkey-color-scheme') || root.dataset.mode;
+  const savedMode = localStorage.getItem('ironkey-color-scheme');
+  if (savedMode === 'light' || savedMode === 'dark' || savedMode === 'amoled') {
+    root.dataset.mode = savedMode;
+  }
   root.dataset.palette = localStorage.getItem('ironkey-palette') || 'Ocean';
 } catch { /* Storage is optional. */ }
+
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+const syncThemeColor = () => {
+  if (!themeMeta) return;
+  const m = root.dataset.mode;
+  themeMeta.setAttribute('content', m === 'amoled' ? '#000000' : m === 'dark' ? '#10131a' : '#f5f7ff');
+};
+syncThemeColor();
+new MutationObserver(syncThemeColor).observe(root, { attributes: true, attributeFilter: ['data-mode'] });
 
 try {
   const files = await resolveDownloads();

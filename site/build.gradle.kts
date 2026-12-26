@@ -30,7 +30,7 @@ kotlin {
     }
 }
 
-// Reuse the actual Android vectors, font and README captures without committing copies.
+// Reuse the actual Android vectors, Google Sans Flex variable font and README captures without committing copies.
 val sharedArtwork = tasks.register<Sync>("sharedArtwork") {
     into(layout.buildDirectory.dir("sharedArtwork"))
     from("src/commonMain/composeResources")
@@ -40,15 +40,27 @@ val sharedArtwork = tasks.register<Sync>("sharedArtwork") {
     }
     from("../androidApp/src/main/res/drawable") {
         include(listOf(
-            "ironkey_mark", "shield", "settings", "search", "add", "close", "check", "content_copy",
-            "lock", "wifi_off", "fingerprint", "download",
+            "ironkey_mark", "shield", "shield_outline", "settings", "settings_outline",
+            "search", "add", "close", "check", "content_copy", "lock", "wifi_off",
+            "fingerprint", "download", "qr_code_scanner", "backup", "palette", "key",
+            "timer", "visibility", "visibility_off", "push_pin", "no_photography",
+            "import_export", "update", "contrast", "info", "license", "support_agent",
+            "refresh", "sort",
         ).map { "ic_$it.xml" })
-        filter { line -> line.replace("@android:color/white", "#FFFFFF").replace("@color/splash_foreground", "#FFFFFF") }
+        filter { line ->
+            line.replace("@android:color/white", "#FFFFFF")
+                .replace("@color/splash_foreground", "#FFFFFF")
+        }
         into("drawable")
     }
     from("../docs/screenshots") {
         include("*-expressive.webp")
         rename { it.replace('-', '_') }
+        into("drawable")
+    }
+    from("../docs/screenshots") {
+        include("hero.webp")
+        rename { "hero_banner.webp" }
         into("drawable")
     }
 }
