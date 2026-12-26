@@ -1,24 +1,17 @@
 package com.ironkey.app.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.PagerState
@@ -37,21 +30,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ironkey.app.R
 import kotlin.math.abs
@@ -130,14 +126,12 @@ fun GlidingNavPill(
     onSelectTab: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pageProgress = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f)
-    val tabs = listOf(
-        NavTab(R.drawable.ic_shield, R.drawable.ic_shield_outline, R.string.nav_accounts),
-        NavTab(R.drawable.ic_settings, R.drawable.ic_settings_outline, R.string.nav_settings),
-    )
-    val spatial = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
-    val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-
+    val tabs = remember {
+        listOf(
+            NavTab(R.drawable.ic_shield, R.drawable.ic_shield_outline, R.string.nav_accounts),
+            NavTab(R.drawable.ic_settings, R.drawable.ic_settings_outline, R.string.nav_settings),
+        )
+    }
     HorizontalFloatingToolbar(
         expanded = true,
         modifier = modifier,
@@ -146,85 +140,80 @@ fun GlidingNavPill(
         ),
         contentPadding = PaddingValues(6.dp),
     ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .width(272.dp)
-                .height(52.dp)
-                .selectableGroup(),
-        ) {
-            val tabWidth = maxWidth / tabs.size
-            val density = LocalDensity.current
-            val tabWidthPx = with(density) { tabWidth.toPx() }
-
-            Box(
-                modifier = Modifier
-                    .width(tabWidth)
-                    .fillMaxHeight()
-                    .offset { IntOffset((tabWidthPx * pageProgress).roundToInt(), 0) }
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
-            )
-
-            Row(modifier = Modifier.fillMaxSize()) {
-                tabs.forEachIndexed { index, tab ->
-                    val activeWeight = (1f - abs(pageProgress - index)).coerceIn(0f, 1f)
-                    val contentColor = lerp(
-                        MaterialTheme.colorScheme.onSurfaceVariant,
-                        MaterialTheme.colorScheme.onPrimary,
-                        activeWeight,
-                    )
-                    val iconScale = 1f + 0.08f * activeWeight
-                    val isSelected = activeWeight > 0.5f
-
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clip(CircleShape)
-                            .selectable(
-                                selected = isSelected,
-                                role = Role.Tab,
-                                onClick = { onSelectTab(index) },
-                            ),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            painter = painterResource(if (isSelected) tab.selectedIcon else tab.icon),
-                            contentDescription = stringResource(tab.labelRes),
-                            tint = contentColor,
-                            modifier = Modifier
-                                .size(22.dp)
-                                .graphicsLayer {
-                                    scaleX = iconScale
-                                    scaleY = iconScale
-                                },
-                        )
-                        AnimatedVisibility(
-                            visible = isSelected,
-                            enter = expandHorizontally(
-                                expandFrom = Alignment.Start,
-                                animationSpec = spatial,
-                            ) + fadeIn(effects),
-                            exit = shrinkHorizontally(
-                                shrinkTowards = Alignment.Start,
-                                animationSpec = spatial,
-                            ) + fadeOut(effects),
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(tab.labelRes),
-                                    style = MaterialTheme.typography.labelLargeEmphasized,
-                                    color = contentColor,
-                                    maxLines = 1,
-                                    modifier = Modifier.clearAndSetSemantics {},
-                                )
-                            }
-                        }
+        Row(modifier = Modifier.width(272.dp).height(52.dp).selectableGroup()) {
+            tabs.forEachIndexed { index, tab ->
+                // Keep hit targets fixed while the indicator follows taps, swipes and reversals.
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .selectable(
+                            selected = pagerState.currentPage == index,
+                            role = Role.Tab,
+                            onClick = { onSelectTab(index) },
+                        ),
+                ) {
+                    TabPill(tab) {
+                        (1f - abs(pagerState.getOffsetDistanceInPages(index))).coerceIn(0f, 1f)
                     }
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TabPill(tab: NavTab, progress: () -> Float) {
+    val colors = MaterialTheme.colorScheme
+    val label = stringResource(tab.labelRes)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxHeight()
+            .clip(CircleShape)
+            .drawBehind { drawRect(colors.primary, alpha = progress()) }
+            .padding(horizontal = 15.dp),
+    ) {
+        Box(Modifier.size(22.dp)) {
+            Icon(
+                painter = painterResource(tab.icon),
+                contentDescription = label,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 1f - progress() },
+            )
+            Icon(
+                painter = painterResource(tab.selectedIcon),
+                contentDescription = null,
+                tint = colors.onPrimary,
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = progress() },
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLargeEmphasized,
+            color = colors.onPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .clearAndSetSemantics {}
+                .layout { measurable, constraints ->
+                    // Measure the whole label once. Grow the space before fading in the letters.
+                    val text = measurable.measure(constraints)
+                    val fraction = progress()
+                    val expansion = fraction * (2f - fraction)
+                    val start = if (layoutDirection == LayoutDirection.Ltr) 0f else 1f
+                    layout((text.width * expansion).roundToInt(), text.height) {
+                        text.placeRelativeWithLayer(0, 0) {
+                            transformOrigin = TransformOrigin(start, 0.5f)
+                            scaleX = expansion
+                            alpha = (2f * fraction - 1f).coerceAtLeast(0f)
+                        }
+                    }
+                }
+                .padding(start = 8.dp),
+        )
     }
 }

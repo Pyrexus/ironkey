@@ -13,16 +13,15 @@ Thank you for contributing to **IronKey**!
 
 1. Fork the repository and create a feature branch from `main`.
 2. Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `ci:`, `chore:`, `test:`).
-3. Ensure all GitHub Actions checks (`ci.yml`) pass on your Pull Request:
-   - `ktlint` & `detekt`
-   - Unit tests (`:core:allTests` / `:androidApp:testDebugUnitTest`)
-   - Android Lint
-   - Permission gate for the offline and GitHub APKs
-   - Release APK size gate (< 5 MB)
+3. Run `gradle :core:jvmTest :androidApp:testDebugUnitTest :androidApp:lintDebug` locally before opening a pull request.
 4. Open a Pull Request using the PR template.
 
 ## Publishing Android updates
 
-Set the repository Actions secrets `IRONKEY_KEYSTORE_BASE64` (base64-encoded release keystore), `IRONKEY_KEYSTORE_PASSWORD`, `IRONKEY_KEY_ALIAS` and `IRONKEY_KEY_PASSWORD` before publishing. Keep a secure backup and reuse the same signing key across releases. CI artifacts use temporary keys and cannot update published installations.
+Set the repository Actions secrets `IRONKEY_KEYSTORE_BASE64` (base64-encoded release keystore), `IRONKEY_KEYSTORE_PASSWORD`, `IRONKEY_KEY_ALIAS` and `IRONKEY_KEY_PASSWORD` before building. Keep a secure backup. Pushes to `main` and release tags use the same key to sign one universal, updater-enabled APK. The workflow stops if credentials are missing.
+
+The workflow compares the signing certificate with the public SHA-256 fingerprint in `ci.yml`. Forks distributing their own APK must set their own fingerprint. Keep the same certificate for all future updates.
+
+For local development, use `gradle :androidApp:assembleDebug`. The debug package installs separately. Local `assembleGithub` and offline `assembleRelease` outputs are unsigned unless you supply `ironkey_KEYSTORE_PATH`, `ironkey_KEYSTORE_PASSWORD`, `ironkey_KEY_ALIAS` and `ironkey_KEY_PASSWORD` in the environment.
 
 Increment `versionCode`, set `versionName` in `androidApp/build.gradle.kts` and tag the commit with `v` followed by that name. Use versions like `1.2.3` or `1.2.3-alpha01`. Alpha, beta and RC installations follow prereleases as well as stable releases. Stable installations follow stable releases only. The updater downloads `androidApp-universal-github.apk` from the selected release.

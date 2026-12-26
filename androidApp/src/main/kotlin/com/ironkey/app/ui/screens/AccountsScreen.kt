@@ -8,8 +8,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +66,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -452,33 +449,33 @@ private fun AccountSearchField(
 
     BackHandler(enabled = active) { active = false }
 
-    val lineHeight = MaterialTheme.typography.bodyLarge.lineHeight
-    val fieldHeight = with(LocalDensity.current) { maxOf(48.dp, lineHeight.toDp() + 24.dp) }
+    val textStyle = MaterialTheme.typography.bodyLarge
     Surface(modifier = modifier, shape = CircleShape, color = containerColor) {
         SearchBarDefaults.InputField(
             state = fieldState,
             onSearch = { active = false },
             expanded = active,
             onExpandedChange = { active = it },
-            modifier = Modifier.fillMaxWidth().height(fieldHeight),
+            // Let Material measure the single line and its vertical padding at the current font scale.
+            modifier = Modifier.fillMaxWidth(),
+            textStyle = textStyle,
             placeholder = {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(stringResource(R.string.search_hint_prefix))
+                    Text(stringResource(R.string.search_hint_prefix), style = textStyle, maxLines = 1)
                     AnimatedContent(
                         targetState = hintIndex,
+                        contentAlignment = Alignment.CenterStart,
                         transitionSpec = {
-                            (slideInVertically(motion.defaultSpatialSpec()) { it / 2 } +
-                                fadeIn(motion.defaultEffectsSpec())) togetherWith
-                                (slideOutVertically(motion.defaultSpatialSpec()) { -it / 2 } +
-                                    fadeOut(motion.fastEffectsSpec()))
+                            fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
                         },
                         label = "searchHintCycle",
                     ) { idx ->
                         Text(
                             text = stringResource(hintResources[idx]),
+                            style = textStyle,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,

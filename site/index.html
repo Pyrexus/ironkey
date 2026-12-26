@@ -6,7 +6,7 @@
     <title>Iron Key — Offline TOTP Authenticator by Quanta Lab</title>
     <meta
       name="description"
-      content="Iron Key is an open-source, 100% offline TOTP and HOTP authenticator by Quanta Lab. Zero INTERNET permission, AES-256-GCM Keystore encryption, and a release APK under 5 MB."
+      content="Iron Key is an open-source, TOTP and HOTP authenticator by Quanta Lab. Offline codes, optional in-app updates, AES-256-GCM Keystore encryption, and a release APK under 5 MB."
     />
     <meta name="color-scheme" content="light dark" />
     <script>
@@ -27,7 +27,7 @@
     <meta property="og:title" content="Iron Key — Offline TOTP Authenticator" />
     <meta
       property="og:description"
-      content="Zero INTERNET permission. AES-256-GCM Android Keystore. Under 5 MB APK. GPL-3.0 open source by Quanta Lab."
+      content="Offline codes with optional GitHub updates. AES-256-GCM Android Keystore. Under 5 MB APK. GPL-3.0 open source by Quanta Lab."
     />
     <meta property="og:url" content="https://pyrexus.github.io/ironkey/" />
     <meta property="og:image" content="https://pyrexus.github.io/ironkey/og-image.svg" />
@@ -36,7 +36,7 @@
     <meta name="twitter:title" content="Iron Key — Offline TOTP Authenticator" />
     <meta
       name="twitter:description"
-      content="Zero INTERNET permission. AES-256-GCM Keystore. Under 5 MB APK. By Quanta Lab."
+      content="Offline codes with optional GitHub updates. AES-256-GCM Keystore. Under 5 MB APK. By Quanta Lab."
     />
     <meta name="twitter:image" content="https://pyrexus.github.io/ironkey/og-image.svg" />
 
@@ -98,19 +98,19 @@
             <circle cx="64" cy="54" r="9.5" fill="#FFFFFF" />
             <path d="M59.5 60.5H68.5L70.5 82H57.5L59.5 60.5Z" fill="#FFFFFF" />
           </svg>
-          <span>Quanta Lab · GPL-3.0 · Offline-Only</span>
+          <span>Quanta Lab · GPL-3.0 · Offline codes</span>
         </div>
 
-        <h1>Two-factor authentication with zero network surface.</h1>
+        <h1>Two-factor authentication that works offline.</h1>
         <p class="lead">
           Iron Key generates RFC 6238 TOTP and RFC 4226 HOTP codes locally in hardware-backed Android
-          Keystore. No accounts, no cloud sync, no telemetry, and no <code>INTERNET</code> permission.
+          Keystore. No accounts, cloud sync or telemetry. Only the updater connects to GitHub.
         </p>
 
         <div class="cta-row">
           <a
             class="btn btn-primary"
-            href="https://github.com/Pyrexus/ironkey/releases/download/v0.2.0-alpha01/androidApp-universal-release.apk"
+            href="https://github.com/Pyrexus/ironkey/releases"
             rel="noopener noreferrer"
           >
             Download APK (&lt; 5 MB)
@@ -127,11 +127,11 @@
         <dl class="hero-stats">
           <div>
             <dt>Network Permission</dt>
-            <dd>None (CI-enforced)</dd>
+            <dd>Updates only</dd>
           </div>
           <div>
             <dt>Release APK</dt>
-            <dd>&lt; 3 MB (R8)</dd>
+            <dd>&lt; 5 MB (R8)</dd>
           </div>
           <div>
             <dt>Vault Encryption</dt>
@@ -205,7 +205,7 @@
             </div>
             <div class="shot-meta">
               <h3>Settings &amp; Lock</h3>
-              <p>Dynamic color, AMOLED dark mode, biometric lock, and <code>.ironkey</code> export.</p>
+              <p>Dynamic color, AMOLED dark mode, biometric lock, and <code>.ik</code> export.</p>
             </div>
           </article>
 
@@ -263,7 +263,7 @@
           </div>
           <div class="feature-card">
             <h3>Encrypted Backups</h3>
-            <p>Export and restore portable <code>.ironkey</code> files encrypted with PBKDF2-HMAC-SHA256 (210,000 iterations) and AES-256-GCM.</p>
+            <p>Export and restore portable <code>.ik</code> files encrypted with PBKDF2-HMAC-SHA256 (210,000 iterations) and AES-256-GCM.</p>
           </div>
           <div class="feature-card">
             <h3>Google Auth Migration</h3>
@@ -283,15 +283,15 @@
       <section id="verify" class="section container">
         <div class="section-head">
           <h2>Don’t trust us. Verify us.</h2>
-          <p>Every build is compiled publicly on GitHub Actions with automated binary and manifest gates.</p>
+          <p>GitHub Actions builds one signed universal APK and a SHA-256 checksum.</p>
         </div>
 
         <div class="ledger">
           <div class="ledger-row">
-            <div class="ledger-key">Offline APK permissions</div>
+            <div class="ledger-key">Update permissions</div>
             <div class="ledger-val">
-              CI rejects network and installer permissions in offline APKs. The separate
-              <code>-github.apk</code> build uses these permissions for in-app updates.
+              Only the updater uses network and installer permissions. Check for updates or turn off
+              automatic checks in Settings → About.
             </div>
             <a href="https://github.com/Pyrexus/ironkey/blob/main/.github/workflows/ci.yml" rel="noopener noreferrer">ci.yml →</a>
           </div>
@@ -331,22 +331,15 @@
         <div class="download-grid">
           <div class="download-card">
             <div class="download-badge">Android 8.0+</div>
-            <h3>Android APK (v0.2.0-alpha01)</h3>
-            <p>Universal &amp; ABI-split release APKs, signed &amp; verified in CI. Under 3 MB universal.</p>
+            <h3>Android APK</h3>
+            <p>One signed universal APK with built-in update checks.</p>
             <div class="download-actions">
               <a
                 class="btn btn-primary"
-                href="https://github.com/Pyrexus/ironkey/releases/download/v0.2.0-alpha01/androidApp-universal-release.apk"
+                href="https://github.com/Pyrexus/ironkey/releases"
                 rel="noopener noreferrer"
               >
                 Download APK
-              </a>
-              <a
-                class="btn btn-secondary"
-                href="https://github.com/Pyrexus/ironkey/releases/tag/v0.2.0-alpha01"
-                rel="noopener noreferrer"
-              >
-                SHA-256 &amp; Splits
               </a>
             </div>
           </div>
@@ -361,7 +354,7 @@
                 href="https://github.com/Pyrexus/ironkey/releases/download/v0.2.0-alpha01/ironkey-extension-mv3.zip"
                 rel="noopener noreferrer"
               >
-                Download ZIP
+                Download archived ZIP
               </a>
             </div>
           </div>
@@ -393,7 +386,7 @@
             <p>
               Go to <strong>Settings → Export encrypted backup</strong>. Iron Key encrypts your vault
               using PBKDF2-HMAC-SHA256 (210,000 iterations) and AES-256-GCM into a portable
-              <code>.ironkey</code> file.
+              <code>.ik</code> file.
             </p>
           </details>
           <details>

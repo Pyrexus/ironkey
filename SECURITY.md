@@ -2,9 +2,9 @@
 
 ## Threat Model & Offline Guarantee
 
-IronKey generates TOTP and HOTP codes offline. Android has two distributions.
+IronKey generates TOTP and HOTP codes offline. GitHub releases include one universal Android APK.
 
-- **Offline build**. The `-release.apk` files omit the updater and both network and installer permissions. CI inspects the merged manifest and APKs.
+- **Offline build**. Building `:androidApp:assembleRelease` locally omits the updater and both network and installer permissions.
 - **GitHub build**. Only `-github.apk` includes the updater and requests `INTERNET` and `REQUEST_INSTALL_PACKAGES`. GitHub receives ordinary HTTPS requests, including your IP address, for public releases and APK downloads. The updater has no vault inputs. Automatic checks can be disabled in Settings → About.
 - **Installation**. After you request an update, IronKey checks the download size and SHA-256 digest against GitHub metadata, then requires the same Android package and signer, a matching version name and a higher version code. Android confirms the install. The signing key is the trust anchor. The digest alone cannot establish the publisher’s identity.
 - **Zero telemetry**: No analytics, no crash reporters, no ads, no third-party SDKs that phone home.

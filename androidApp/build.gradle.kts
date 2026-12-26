@@ -13,24 +13,19 @@ android {
         applicationId = "com.ironkey.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0-alpha01"
+        versionCode = 3
+        versionName = "0.2.0-alpha02"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    signingConfigs {
-        create("release") {
-            val keystorePath = System.getenv("ironkey_KEYSTORE_PATH")
-            if (!keystorePath.isNullOrBlank()) {
-                storeFile = file(keystorePath)
-                storePassword = System.getenv("ironkey_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("ironkey_KEY_ALIAS")
-                keyPassword = System.getenv("ironkey_KEY_PASSWORD")
-            } else {
-                // Local and pull request builds only. Publishing requires a persistent signing key.
-                initWith(getByName("debug"))
-            }
+    // Without the release keystore, leave production APKs unsigned. Only .debug uses a debug key.
+    val releaseSigning = System.getenv("ironkey_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }?.let { path ->
+        signingConfigs.create("release") {
+            storeFile = file(path)
+            storePassword = System.getenv("ironkey_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("ironkey_KEY_ALIAS")
+            keyPassword = System.getenv("ironkey_KEY_PASSWORD")
         }
     }
 
@@ -38,7 +33,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = releaseSigning
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -60,15 +55,6 @@ android {
                 kotlin.srcDir("src/offline/kotlin")
                 manifest.srcFile("src/offline/AndroidManifest.xml")
             }
-        }
-    }
-
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            include("armeabi-v7a", "arm64-v8a", "x86_64")
-            isUniversalApk = true
         }
     }
 

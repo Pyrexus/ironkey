@@ -2,15 +2,24 @@ package com.ironkey.app
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import com.ironkey.app.data.prefs.AppSettings
 import com.ironkey.app.ui.theme.seededColorScheme
 import com.ironkey.app.ui.theme.toAmoled
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.max
 import kotlin.math.min
 
 class ThemeContrastTest {
+
+    @Test
+    fun defaultsToOceanWithoutWallpaperColors() {
+        val defaults = AppSettings()
+        assertFalse(defaults.dynamicColor)
+        assertEquals("blue", defaults.themeSeed)
+    }
 
     private val seeds = listOf(
         "blue",

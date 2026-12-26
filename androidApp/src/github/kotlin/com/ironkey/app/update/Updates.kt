@@ -28,36 +28,38 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ironkey.app.BuildConfig
 import com.ironkey.app.R
 import com.ironkey.app.ui.components.SegmentedActionItem
 import com.ironkey.app.ui.components.SegmentedColumn
 import com.ironkey.app.ui.components.SegmentedSwitchItem
 
 internal fun LazyListScope.updateSettings() {
-    item {
+    item(key = "updates", contentType = "updates") {
         val updates = viewModel<UpdateViewModel>()
         SegmentedColumn {
-            SegmentedSwitchItem(
+            SegmentedActionItem(
                 index = 0,
+                count = 2,
+                title = stringResource(R.string.update_check),
+                subtitle = when (val status = updates.status) {
+                    CheckStatus.Idle -> stringResource(R.string.update_check_hint)
+                    CheckStatus.Checking -> stringResource(R.string.update_checking)
+                    CheckStatus.Current -> stringResource(R.string.update_current, BuildConfig.VERSION_NAME)
+                    CheckStatus.Failed -> stringResource(R.string.update_check_failed)
+                    is CheckStatus.Available -> stringResource(R.string.update_title, status.tag)
+                },
+                iconRes = R.drawable.ic_refresh,
+                onClick = { updates.checkForUpdates(manual = true) },
+            )
+            SegmentedSwitchItem(
+                index = 1,
                 count = 2,
                 title = stringResource(R.string.update_automatic),
                 subtitle = stringResource(R.string.update_schedule),
                 iconRes = R.drawable.ic_update,
                 checked = updates.automatic,
                 onCheckedChange = updates::changeAutomatic,
-            )
-            SegmentedActionItem(
-                index = 1,
-                count = 2,
-                title = stringResource(R.string.update_check),
-                subtitle = when (updates.status) {
-                    CheckStatus.IDLE -> null
-                    CheckStatus.CHECKING -> stringResource(R.string.update_checking)
-                    CheckStatus.CURRENT -> stringResource(R.string.update_current)
-                    CheckStatus.FAILED -> stringResource(R.string.update_check_failed)
-                },
-                iconRes = R.drawable.ic_refresh,
-                onClick = { updates.checkForUpdates(manual = true) },
             )
         }
     }
