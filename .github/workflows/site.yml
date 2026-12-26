@@ -69,7 +69,7 @@ jobs:
           set -euo pipefail
           base="${SITE_URL%/}"
           for attempt in {1..12}; do
-            if curl -fsSL "$base/?v=$GITHUB_SHA" -o index.html && grep -q 'src="ironkey.js"' index.html; then
+            if curl -fsSL "$base/?v=$GITHUB_SHA" -o index.html && grep -q 'src="ironkey.js' index.html; then
               for asset in ironkey.js shell.mjs ironkey-4k.mp4 hero.webp; do
                 curl -fsSIL "$base/$asset" -o /dev/null
               done

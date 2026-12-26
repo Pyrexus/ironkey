@@ -473,12 +473,12 @@ private fun ColorScheme.animated(): ColorScheme {
 fun IronTheme(content: @Composable () -> Unit) {
     val regular by preloadFont(Res.font.google_sans_flex)
     val medium by preloadFont(Res.font.google_sans_flex, FontWeight.Medium)
-    val semibold by preloadFont(Res.font.google_sans_flex, FontWeight.SemiBold)
     val bold by preloadFont(Res.font.google_sans_flex, FontWeight.Bold)
     val heavy by preloadFont(Res.font.google_sans_flex, FontWeight.ExtraBold)
-    val fonts = remember(regular, medium, semibold, bold, heavy) {
-        listOfNotNull(regular, medium, semibold, bold, heavy).takeIf { it.size == 5 }?.let { FontFamily(it) }
-    } ?: return
+    val fonts = remember(regular, medium, bold, heavy) {
+        val loaded = listOfNotNull(regular, medium, bold, heavy)
+        if (loaded.isNotEmpty()) FontFamily(loaded) else FontFamily.SansSerif
+    }
 
     val typography = remember(fonts) {
         fun t(size: Int, weight: FontWeight, lineHeight: Int = size + 6, letterSpacing: Float = 0f) = TextStyle(
