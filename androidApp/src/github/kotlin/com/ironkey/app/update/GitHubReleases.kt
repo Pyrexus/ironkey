@@ -11,7 +11,7 @@ import javax.net.ssl.HttpsURLConnection
 internal data class AppRelease(val tag: String, val notes: String, val size: Long, val sha256: String)
 
 private const val REPOSITORY = "Pyrexus/ironkey"
-private const val APK_NAME = "IronKey-universal-github.apk"
+private fun apkName(tag: String) = "IronKey-$tag-universal.apk"
 private const val MAX_APK_BYTES = 5L * 1024 * 1024
 private val digestPattern = Regex("sha256:[a-f0-9]{64}")
 private val allowedHosts = setOf(
@@ -32,8 +32,9 @@ internal fun checkGitHub(): AppRelease? {
         val version = ReleaseVersion.parse(tag) ?: return@mapNotNull null
         if (item.optBoolean("draft")) return@mapNotNull null
         if (!current.canUpgradeTo(version, item.optBoolean("prerelease"))) return@mapNotNull null
+        val expectedApk = apkName(tag)
         val apk = item.getJSONArray("assets").objects().firstOrNull {
-            it.optString("name") == APK_NAME && it.optString("state") == "uploaded"
+            it.optString("name") == expectedApk && it.optString("state") == "uploaded"
         } ?: return@mapNotNull null
         version to (item to apk)
     }.maxByOrNull { it.first }?.second?.let { (item, apk) ->
@@ -47,7 +48,7 @@ internal fun checkGitHub(): AppRelease? {
 
 internal fun downloadApk(release: AppRelease, output: OutputStream, checkActive: () -> Unit) {
     // Construct the URL from the validated tag and the exact distribution, never an arbitrary asset URL.
-    val url = "https://github.com/$REPOSITORY/releases/download/${release.tag}/$APK_NAME"
+    val url = "https://github.com/$REPOSITORY/releases/download/${release.tag}/${apkName(release.tag)}"
     fetch(url, output, release.size, checkActive)
 }
 

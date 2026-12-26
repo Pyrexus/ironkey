@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { selectDownloads, resolveDownloads } from '../public/releases.mjs';
 
-const apk = 'IronKey-universal-github.apk';
+const apk = 'IronKey-v12-universal.apk';
 const zip = 'ironkey-extension-mv3.zip';
 const checksum = 'SHA256SUMS.txt';
 function release(day, names) {
@@ -35,7 +35,7 @@ test('skip third-party links, never pair an APK with a different checksum', () =
 
 test('find the extension even if it is only on the next page', async () => {
   const files = await resolveDownloads(async url => url.endsWith('page=1')
-    ? Response.json([release(15, [apk])], { headers: { Link: '<next>; rel="next"' } })
+    ? Response.json([release(15, ['IronKey-v15-universal.apk'])], { headers: { Link: '<next>; rel="next"' } })
     : Response.json([release(12, [zip])]));
   assert.equal(files.extension.tag, 'v12');
   assert.equal(files.apk.tag, 'v15');

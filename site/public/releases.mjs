@@ -3,6 +3,12 @@ const api = 'https://api.github.com/repos/Pyrexus/ironkey/releases';
 const apkNames = ['IronKey-universal-github.apk', 'androidApp-universal-github.apk', 'androidApp-universal-release.apk', 'androidApp-github.apk'];
 const archive = 'ironkey-extension-mv3.zip';
 
+function apkCandidates(release) {
+  return release && release.tag_name
+    ? ['IronKey-' + release.tag_name + '-universal.apk', ...apkNames]
+    : apkNames;
+}
+
 function pickAsset(release, names) {
   if (!release || !Array.isArray(release.assets)) return null;
   for (const name of names) {
@@ -17,10 +23,10 @@ function pickAsset(release, names) {
 export function selectDownloads(releases) {
   const published = releases.filter(r => !r.draft && r.published_at && r.tag_name)
     .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
-  const android = published.find(r => pickAsset(r, apkNames));
+  const android = published.find(r => pickAsset(r, apkCandidates(r)));
   const browser = published.find(r => pickAsset(r, [archive]));
   return {
-    apk: pickAsset(android, apkNames),
+    apk: pickAsset(android, apkCandidates(android)),
     checksum: pickAsset(android, ['SHA256SUMS.txt']),
     extension: pickAsset(browser, [archive]),
   };
