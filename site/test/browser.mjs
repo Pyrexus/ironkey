@@ -35,10 +35,10 @@ try {
   console.log((await app.ariaSnapshot()).slice(0, 3000));
   await tap(app.getByText('Watch film', { exact: true }));
   await page.waitForSelector('dialog[open]');
-  await page.waitForFunction(() => document.querySelector('video').currentTime > 0, null, { timeout: 20000 });
+  await page.waitForFunction(() => document.querySelector('#cinema video').currentTime > 0, null, { timeout: 20000 });
   await snap('film');
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => document.querySelector('video').paused);
+  await page.waitForFunction(() => document.querySelector('#cinema video').paused);
   await tap(app.getByRole('tab', { name: 'Settings' }));
   await snap('settings');
   await tap(app.getByRole('checkbox', { name: 'Violet' }));
