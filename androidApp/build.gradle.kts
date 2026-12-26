@@ -12,7 +12,7 @@ android {
     defaultConfig {
         applicationId = "com.ironkey.app"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 3
         versionName = "0.2.0-alpha02"
 

@@ -4,25 +4,23 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -119,7 +117,6 @@ fun SplashLogoTransitionOverlay(
 
 private data class NavTab(val selectedIcon: Int, val icon: Int, val labelRes: Int)
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GlidingNavPill(
     pagerState: PagerState,
@@ -132,33 +129,38 @@ fun GlidingNavPill(
             NavTab(R.drawable.ic_settings, R.drawable.ic_settings_outline, R.string.nav_settings),
         )
     }
-    HorizontalFloatingToolbar(
-        expanded = true,
+    Surface(
         modifier = modifier,
-        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-            toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ),
-        contentPadding = PaddingValues(6.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
     ) {
-        Row(modifier = Modifier.width(288.dp).height(52.dp).selectableGroup()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .padding(3.dp)
+                .height(42.dp)
+                .selectableGroup(),
+        ) {
             tabs.forEachIndexed { index, tab ->
-                // Keep hit targets fixed while the indicator follows taps, swipes and reversals.
-                Box(
-                    contentAlignment = Alignment.Center,
+                val interactionSource = remember { MutableInteractionSource() }
+                TabPill(
+                    tab = tab,
+                    progress = {
+                        (1f - abs(pagerState.getOffsetDistanceInPages(index))).coerceIn(0f, 1f)
+                    },
                     modifier = Modifier
-                        .weight(1f)
                         .fillMaxHeight()
                         .clip(CircleShape)
                         .selectable(
                             selected = pagerState.currentPage == index,
+                            interactionSource = interactionSource,
+                            indication = null,
                             role = Role.Tab,
                             onClick = { onSelectTab(index) },
                         ),
-                ) {
-                    TabPill(tab) {
-                        (1f - abs(pagerState.getOffsetDistanceInPages(index))).coerceIn(0f, 1f)
-                    }
-                }
+                )
             }
         }
     }
@@ -166,18 +168,20 @@ fun GlidingNavPill(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun TabPill(tab: NavTab, progress: () -> Float) {
+private fun TabPill(
+    tab: NavTab,
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     val label = stringResource(tab.labelRes)
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxHeight()
-            .clip(CircleShape)
+        modifier = modifier
             .drawBehind { drawRect(colors.primary, alpha = progress()) }
             .padding(horizontal = 12.dp),
     ) {
-        Box(Modifier.size(22.dp)) {
+        Box(Modifier.size(20.dp)) {
             Icon(
                 painter = painterResource(tab.icon),
                 contentDescription = label,
@@ -214,7 +218,7 @@ private fun TabPill(tab: NavTab, progress: () -> Float) {
                         }
                     }
                 }
-                .padding(start = 5.dp),
+                .padding(start = 2.dp),
         )
     }
 }
