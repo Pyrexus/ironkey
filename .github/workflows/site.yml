@@ -1,0 +1,80 @@
+name: IronKey website
+
+on:
+  push:
+    branches: ['site/**']
+    paths: ['site/**', '.github/workflows/site.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '9.8.2'
+      - name: Build Compose for Web
+        run: gradle -p site wasmJsBrowserDistribution --console=plain
+      - name: Verify downloads and browser interactions
+        working-directory: site
+        run: |
+          node --test test/releases.test.mjs
+          npm install --no-save --ignore-scripts playwright-core@1.57.0
+          node test/browser.mjs
+      - name: Save review images
+        if: always() && github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: site-preview
+          path: site/build/review/
+          if-no-files-found: ignore
+          retention-days: 2
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        with:
+          path: site/build/dist/wasmJs/productionExecutable
+
+  publish:
+    needs: web
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+      - name: Verify the published page and assets
+        env:
+          SITE_URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          base="${SITE_URL%/}"
+          for attempt in {1..12}; do
+            if curl -fsSL "$base/?v=$GITHUB_SHA" -o index.html && grep -q 'src="ironkey.js"' index.html; then
+              for asset in ironkey.js shell.mjs ironkey-4k.mp4 hero.webp; do
+                curl -fsSIL "$base/$asset" -o /dev/null
+              done
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>IronKey — Offline two-factor authentication</title>
+    <meta name="description" content="Generate two-factor codes offline with IronKey, an open-source authenticator for Android and browsers by Quanta Lab. Download the APK or extension.">
+    <meta name="theme-color" content="#f7f9ff">
+    <link rel="canonical" href="https://pyrexus.github.io/ironkey/">
+    <meta property="og:title" content="IronKey — Offline two-factor authentication">
+    <meta property="og:description" content="Your codes stay on your device. Get the Android app or browser extension.">
+    <meta property="og:image" content="https://pyrexus.github.io/ironkey/og-image.svg">
+    <meta property="og:url" content="https://pyrexus.github.io/ironkey/">
+    <meta property="og:type" content="website">
+    <link rel="icon" href="favicon.svg">
+    <link rel="manifest" href="site.webmanifest">
+    <link rel="stylesheet" href="shell.css">
+    <script type="module" src="shell.mjs"></script>
+    <script defer src="ironkey.js"></script>
+  </head>
+  <body>
+    <main id="fallback">
+      <img src="favicon.svg" alt="" width="64" height="64">
+      <h1>IronKey</h1>
+      <p>Generate two-factor codes offline. Your accounts stay on your device.</p>
+      <nav aria-label="Downloads">
+        <a id="apk" href="https://github.com/Pyrexus/ironkey/releases/download/v0.2.0-alpha01/androidApp-universal-release.apk">Android APK</a>
+        <a id="extension" href="https://github.com/Pyrexus/ironkey/releases/download/v0.2.0-alpha01/ironkey-extension-mv3.zip">Browser extension</a>
+        <a id="checksum" href="https://github.com/Pyrexus/ironkey/releases/download/v0.2.0-alpha01/SHA256SUMS.txt">Checksums</a>
+      </nav>
+      <p id="release">Archived preview · v0.2.0-alpha01</p>
+      <p><a href="ironkey-4k.mp4">Watch the film</a> · <a href="https://github.com/Pyrexus/ironkey">GitHub</a></p>
+      <small>A project by Quanta Lab · <a href="https://t.me/pyrexus">@pyrexus</a> · Web design by <a href="https://github.com/Pyrexus">Ayush K</a></small>
+    </main>
+    <div id="compose"></div>
+    <dialog id="overview" aria-label="IronKey app overview">
+      <form method="dialog"><button autofocus aria-label="Close overview">×</button></form>
+      <img width="1200" height="640" alt="IronKey accounts, import options and appearance settings">
+    </dialog>
+    <dialog id="cinema" aria-label="IronKey product film">
+      <form method="dialog"><button autofocus aria-label="Close film">×</button></form>
+      <video controls playsinline preload="none" width="3840" height="2160" src="ironkey-4k.mp4" aria-label="IronKey product tour"></video>
+    </dialog>
+  </body>
+</html>
