@@ -11,13 +11,23 @@ import {
   parseOtpAuthUri,
   type OtpAccount,
 } from './core/otp';
-import { hasVault, loadSettings, loadVault, saveVault, type ExtensionSettings } from './core/vault';
-import { avatarShapeAndTone, iconSvg, shapedBadgeHtml } from './ui/icons';
+import {
+  DEFAULT_SETTINGS,
+  hasVault,
+  loadPlainAccounts,
+  loadSettings,
+  loadVault,
+  savePlainAccounts,
+  saveVault,
+  type ExtensionSettings,
+} from './core/vault';
+import { avatarShapeAndTone, iconSvg, ironKeyLogoSvg, shapedBadgeHtml } from './ui/icons';
 
 let accounts: OtpAccount[] = [];
+let settings: ExtensionSettings = { ...DEFAULT_SETTINGS };
+let isEncryptedMode = false;
 let sessionPassword = '';
 let searchQuery = '';
-let clipboardTimeoutSeconds = 30;
 let rafId: number | undefined;
 let lastEpochSec = -1;
 let toastTimer: number | undefined;
@@ -25,7 +35,9 @@ let copiedAccountId: string | null = null;
 let copiedTimer: number | undefined;
 const previousCodes = new Map<string, string>();
 const criticalShakenSec = new Map<string, number>();
+const revealedIds = new Set<string>();
 
+const brandLogo = document.getElementById('brand-logo')!;
 const unlockView = document.getElementById('unlock-view')!;
 const unlockHero = document.getElementById('unlock-hero')!;
 const unlockBadge = document.getElementById('unlock-badge')!;
@@ -59,8 +71,8 @@ const fabIcon = document.getElementById('fab-icon')!;
 const fabLabel = document.getElementById('fab-label')!;
 const toastEl = document.getElementById('toast')!;
 
-/** Populate authentic Material Symbols SVGs on static chrome. */
 function hydrateChromeIcons(): void {
+  brandLogo.innerHTML = ironKeyLogoSvg(30);
   openOptionsBtn.innerHTML = iconSvg('settings', 20);
   lockBtn.innerHTML = iconSvg('lock', 19);
   togglePasswordBtn.innerHTML = iconSvg('visibility', 19);
@@ -72,14 +84,22 @@ function hydrateChromeIcons(): void {
   fabIcon.innerHTML = iconSvg('add', 22);
 }
 
-function applySettings(settings: ExtensionSettings): void {
-  clipboardTimeoutSeconds = settings.clipboardTimeoutSeconds;
-  if (settings.theme !== 'system') {
-    document.documentElement.setAttribute('data-theme', settings.theme);
+function applySettings(s: ExtensionSettings): void {
+  settings = s;
+  if (s.theme !== 'system') {
+    document.documentElement.setAttribute('data-theme', s.theme);
   } else {
     document.documentElement.removeAttribute('data-theme');
   }
-  document.documentElement.setAttribute('data-seed', settings.themeSeed || 'blue');
+  document.documentElement.setAttribute('data-seed', s.themeSeed || 'blue');
+}
+
+async function persistAccounts(): Promise<void> {
+  if (isEncryptedMode && sessionPassword) {
+    await saveVault(accounts, sessionPassword);
+  } else {
+    await savePlainAccounts(accounts);
+  }
 }
 
 function showToast(message: string, icon: 'check' | 'info' | 'lock' = 'check'): void {
@@ -99,29 +119,55 @@ function setAddPanelOpen(open: boolean): void {
   }
 }
 
+async function enterVaultView(): Promise<void> {
+  unlockView.classList.add('hidden');
+  vaultView.classList.remove('hidden');
+  fabWrap.classList.remove('hidden');
+  lockBtn.classList.toggle('hidden', !isEncryptedMode);
+  lastEpochSec = -1;
+  await renderAccounts(true);
+  startLoop();
+}
+
 async function init(): Promise<void> {
   hydrateChromeIcons();
-  const settings = await loadSettings();
-  applySettings(settings);
+  applySettings(await loadSettings());
+  isEncryptedMode = await hasVault();
 
-  const exists = await hasVault();
-  unlockTitle.textContent = exists ? 'Unlock IronKey Vault' : 'Create Master Password';
-  unlockSubtitle.textContent = exists
-    ? 'Enter your master password to decrypt your local vault.'
-    : 'Set a local master password. Everything is encrypted with AES-256-GCM.';
-  unlockBtn.textContent = exists ? 'Unlock' : 'Create vault';
-  unlockBadge.innerHTML = shapedBadgeHtml(
-    iconSvg(exists ? 'lock' : 'shield', 28),
-    'cookie9',
-    'primary',
-    64,
-  );
-  unlockView.classList.remove('hidden');
+  if (isEncryptedMode) {
+    unlockTitle.textContent = 'IronKey is locked';
+    unlockSubtitle.textContent = 'Enter your master password to unlock your vault.';
+    unlockBtn.textContent = 'Unlock';
+    unlockBadge.innerHTML = shapedBadgeHtml(iconSvg('lock', 28), 'cookie9', 'primary', 64);
+    unlockView.classList.remove('hidden');
+  } else {
+    // Default: open directly into the vault without asking for a password
+    accounts = await loadPlainAccounts();
+    await enterVaultView();
+  }
 
   if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
     chrome.storage.onChanged.addListener((changes, area) => {
-      if (area === 'local' && changes.ironkey_settings_v1) {
-        void loadSettings().then(applySettings);
+      if (area !== 'local') return;
+      if (changes.ironkey_settings_v1) {
+        void loadSettings().then(async (updated) => {
+          const prevHide = settings.hideCodesUntilTapped;
+          applySettings(updated);
+          if (prevHide !== updated.hideCodesUntilTapped) {
+            revealedIds.clear();
+          }
+          if (!vaultView.classList.contains('hidden')) {
+            await renderAccounts(false);
+          }
+        });
+      }
+      if (!isEncryptedMode && changes.ironkey_accounts_plain_v1) {
+        void loadPlainAccounts().then(async (updated) => {
+          accounts = updated;
+          if (!vaultView.classList.contains('hidden')) {
+            await renderAccounts(false);
+          }
+        });
       }
     });
   }
@@ -144,25 +190,13 @@ async function handleUnlock(): Promise<void> {
     return;
   }
   try {
-    const exists = await hasVault();
-    if (exists) {
-      accounts = await loadVault(pwd);
-    } else {
-      accounts = [];
-      await saveVault(accounts, pwd);
-    }
+    accounts = await loadVault(pwd);
     sessionPassword = pwd;
     passwordInput.value = '';
     passwordVisible = false;
     passwordInput.type = 'password';
     togglePasswordBtn.innerHTML = iconSvg('visibility', 19);
-    unlockView.classList.add('hidden');
-    vaultView.classList.remove('hidden');
-    fabWrap.classList.remove('hidden');
-    lockBtn.classList.remove('hidden');
-    lastEpochSec = -1;
-    await renderAccounts(true);
-    startLoop();
+    await enterVaultView();
   } catch {
     shakeUnlockHero();
     showToast('Incorrect master password', 'info');
@@ -175,21 +209,18 @@ function shakeUnlockHero(): void {
   unlockHero.classList.add('shake');
 }
 
-unlockBtn.addEventListener('click', () => {
-  void handleUnlock();
-});
-
+unlockBtn.addEventListener('click', () => void handleUnlock());
 passwordInput.addEventListener('keydown', (e: KeyboardEvent) => {
-  if (e.key === 'Enter') {
-    void handleUnlock();
-  }
+  if (e.key === 'Enter') void handleUnlock();
 });
 
 lockBtn.addEventListener('click', () => {
+  if (!isEncryptedMode) return;
   stopLoop();
   sessionPassword = '';
   accounts = [];
   previousCodes.clear();
+  revealedIds.clear();
   setAddPanelOpen(false);
   vaultView.classList.add('hidden');
   fabWrap.classList.add('hidden');
@@ -249,7 +280,7 @@ saveAddBtn.addEventListener('click', async () => {
       };
     }
     accounts = [account, ...accounts];
-    await saveVault(accounts, sessionPassword);
+    await persistAccounts();
     uriInput.value = '';
     issuerInput.value = '';
     labelInput.value = '';
@@ -265,14 +296,12 @@ openOptionsBtn.addEventListener('click', () => {
   void chrome.runtime.openOptionsPage();
 });
 
-/** 0 at >= 10s, interpolates 0..1 across 10s -> 5s, 1 at <= 5s (matches AccountCard.kt). */
 function timerUrgency(remainingSecFloat: number): number {
   if (remainingSecFloat >= 10) return 0;
   if (remainingSecFloat <= 5) return 1;
   return (10 - remainingSecFloat) / 5;
 }
 
-/** Builds an SVG sine wave path representing the remaining TOTP progress fraction. */
 function buildWavyPath(width: number, fraction: number, phaseRad: number): string {
   const cy = 5;
   const amp = 2.6;
@@ -306,16 +335,35 @@ function renderRollingDigits(formatted: string, prevFormatted: string | undefine
   return html;
 }
 
-async function renderAccounts(initialOrChanged: boolean): Promise<void> {
-  const nowMs = Date.now();
-  const epochSec = Math.floor(nowMs / 1000);
+function maskFormattedCode(formatted: string): string {
+  return formatted.replace(/\d/g, '•');
+}
+
+function getSortedFilteredAccounts(): OtpAccount[] {
   const filtered = accounts.filter((a) => {
     if (!searchQuery) return true;
     return (
       a.issuer.toLowerCase().includes(searchQuery) ||
-      a.label.toLowerCase().includes(searchQuery)
+      a.label.toLowerCase().includes(searchQuery) ||
+      (a.group ?? '').toLowerCase().includes(searchQuery)
     );
   });
+
+  return [...filtered].sort((a, b) => {
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+    if (settings.sortMode === 'issuer') {
+      const ta = (a.issuer || a.label).toLowerCase();
+      const tb = (b.issuer || b.label).toLowerCase();
+      return ta.localeCompare(tb);
+    }
+    return (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
+  });
+}
+
+async function renderAccounts(initialOrChanged: boolean): Promise<void> {
+  const nowMs = Date.now();
+  const epochSec = Math.floor(nowMs / 1000);
+  const filtered = getSortedFilteredAccounts();
 
   if (filtered.length === 0) {
     const isFiltering = searchQuery.length > 0;
@@ -332,7 +380,7 @@ async function renderAccounts(initialOrChanged: boolean): Promise<void> {
           ${
             isFiltering
               ? 'Try a different issuer name or account label.'
-              : 'Tap Add to save an otpauth:// link or Base32 secret.'
+              : 'Tap Add to save an otpauth:// link, or import from Settings.'
           }
         </p>
       </div>`;
@@ -346,9 +394,23 @@ async function renderAccounts(initialOrChanged: boolean): Promise<void> {
         acc.type === 'TOTP'
           ? await generateTotp(secretBytes, epochSec, acc.periodSeconds, acc.digits, acc.algorithm)
           : await generateHotp(secretBytes, acc.counter, acc.digits, acc.algorithm);
+      const nextRawCode =
+        acc.type === 'TOTP' && settings.showNextCode
+          ? await generateTotp(
+              secretBytes,
+              epochSec + acc.periodSeconds,
+              acc.periodSeconds,
+              acc.digits,
+              acc.algorithm,
+            )
+          : null;
+
       const formatted = formatOtpCode(rawCode);
-      const prevFormatted = previousCodes.get(acc.id);
-      previousCodes.set(acc.id, formatted);
+      const nextFormatted = nextRawCode ? formatOtpCode(nextRawCode) : null;
+      const isHidden = settings.hideCodesUntilTapped && !revealedIds.has(acc.id);
+      const displayCode = isHidden ? maskFormattedCode(formatted) : formatted;
+      const prevDisplay = previousCodes.get(acc.id);
+      previousCodes.set(acc.id, displayCode);
 
       const periodMs = acc.periodSeconds * 1000;
       const elapsedMs = nowMs % periodMs;
@@ -378,9 +440,10 @@ async function renderAccounts(initialOrChanged: boolean): Promise<void> {
           data-code="${rawCode}"
           data-period="${acc.periodSeconds}"
           data-type="${acc.type}"
+          data-hidden="${isHidden}"
           role="button"
           tabindex="0"
-          aria-label="Copy code for ${escapeHtml(title)}"
+          aria-label="${isHidden ? `Reveal code for ${escapeHtml(title)}` : `Copy code for ${escapeHtml(title)}`}"
           style="--code-color: color-mix(in srgb, var(--md-sys-color-error) ${(urgency * 100).toFixed(0)}%, var(--md-sys-color-primary))"
         >
           <div class="card-header">
@@ -392,19 +455,41 @@ async function renderAccounts(initialOrChanged: boolean): Promise<void> {
               </div>
               ${acc.issuer && acc.label ? `<div class="label">${escapeHtml(acc.label)}</div>` : ''}
             </div>
-            <span class="copy-pill">
-              ${iconSvg(isCopied ? 'check' : 'contentCopy', 13)}
-              <span>${isCopied ? 'Copied' : 'Copy'}</span>
-            </span>
+            <div class="card-action-group">
+              ${
+                settings.hideCodesUntilTapped
+                  ? `<button class="card-mini-btn${!isHidden ? ' active' : ''}" type="button" data-toggle-reveal="${escapeHtml(acc.id)}" title="${isHidden ? 'Reveal code' : 'Hide code'}" aria-label="${isHidden ? 'Reveal code' : 'Hide code'}">
+                       ${iconSvg(isHidden ? 'visibility' : 'visibilityOff', 16)}
+                     </button>`
+                  : ''
+              }
+              <button class="card-mini-btn${acc.pinned ? ' active' : ''}" type="button" data-pin="${escapeHtml(acc.id)}" title="${acc.pinned ? 'Unpin' : 'Pin to top'}" aria-label="${acc.pinned ? 'Unpin' : 'Pin to top'}">
+                ${iconSvg('pushPin', 15)}
+              </button>
+              <button class="card-mini-btn danger" type="button" data-delete="${escapeHtml(acc.id)}" title="Delete account" aria-label="Delete ${escapeHtml(title)}">
+                ${iconSvg('delete', 15)}
+              </button>
+            </div>
           </div>
 
           <div class="code-row">
-            <div class="otp-code" aria-label="${formatted}">
-              ${renderRollingDigits(formatted, prevFormatted, !initialOrChanged)}
+            <div class="otp-code${isHidden ? ' masked' : ''}" aria-label="${isHidden ? 'Code hidden' : formatted}">
+              ${
+                isHidden
+                  ? escapeHtml(displayCode)
+                  : renderRollingDigits(displayCode, prevDisplay, !initialOrChanged)
+              }
             </div>
             ${
               acc.type === 'TOTP'
-                ? `<div class="countdown" data-countdown>${remaining}s</div>`
+                ? `<div class="code-meta-right">
+                     <div class="countdown" data-countdown>${remaining}s</div>
+                     ${
+                       settings.showNextCode && nextFormatted
+                         ? `<div class="next-code-pill">Next: ${isHidden ? maskFormattedCode(nextFormatted) : nextFormatted}</div>`
+                         : ''
+                     }
+                   </div>`
                 : `<div class="hotp-controls">
                      <span class="hotp-badge">HOTP</span>
                      <button class="icon-btn icon-btn-sm icon-btn-tonal-primary hotp-refresh" type="button" data-hotp-next="${escapeHtml(acc.id)}" title="Next code" aria-label="Generate next HOTP code">
@@ -431,65 +516,102 @@ async function renderAccounts(initialOrChanged: boolean): Promise<void> {
   accountsList.innerHTML = cards.join('');
 
   accountsList.querySelectorAll<HTMLElement>('.card[data-code]').forEach((el) => {
-    const copyHandler = async () => {
-      const code = el.dataset.code ?? '';
+    const activateCard = async () => {
       const id = el.dataset.id ?? '';
+      const hidden = el.dataset.hidden === 'true';
+      if (hidden) {
+        revealedIds.add(id);
+        await renderAccounts(false);
+        return;
+      }
+      const code = el.dataset.code ?? '';
       await navigator.clipboard.writeText(code);
       copiedAccountId = id;
       el.classList.add('copied');
-      const pill = el.querySelector('.copy-pill');
-      if (pill) pill.innerHTML = `${iconSvg('check', 13)}<span>Copied</span>`;
       if (copiedTimer !== undefined) window.clearTimeout(copiedTimer);
       copiedTimer = window.setTimeout(() => {
         copiedAccountId = null;
         el.classList.remove('copied');
-        const p = el.querySelector('.copy-pill');
-        if (p) p.innerHTML = `${iconSvg('contentCopy', 13)}<span>Copy</span>`;
-      }, 1400);
+      }, 1200);
 
       showToast(
-        clipboardTimeoutSeconds > 0
-          ? `Copied · clears in ${clipboardTimeoutSeconds}s`
+        settings.clipboardTimeoutSeconds > 0
+          ? `Copied · clears in ${settings.clipboardTimeoutSeconds}s`
           : 'Copied to clipboard',
       );
-      if (clipboardTimeoutSeconds > 0) {
+      if (settings.clipboardTimeoutSeconds > 0) {
         window.setTimeout(() => {
           void navigator.clipboard.writeText('');
-        }, clipboardTimeoutSeconds * 1000);
+        }, settings.clipboardTimeoutSeconds * 1000);
       }
     };
 
     el.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('[data-hotp-next]')) return;
-      void copyHandler();
+      if ((e.target as HTMLElement).closest('button')) return;
+      void activateCard();
     });
     el.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        void copyHandler();
+        void activateCard();
       }
+    });
+  });
+
+  accountsList.querySelectorAll<HTMLButtonElement>('[data-toggle-reveal]').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.toggleReveal!;
+      if (revealedIds.has(id)) {
+        revealedIds.delete(id);
+      } else {
+        revealedIds.add(id);
+      }
+      await renderAccounts(false);
+    });
+  });
+
+  accountsList.querySelectorAll<HTMLButtonElement>('[data-pin]').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.pin!;
+      accounts = accounts.map((a) => (a.id === id ? { ...a, pinned: !a.pinned } : a));
+      await persistAccounts();
+      await renderAccounts(false);
+    });
+  });
+
+  accountsList.querySelectorAll<HTMLButtonElement>('[data-delete]').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.delete!;
+      const target = accounts.find((a) => a.id === id);
+      if (!target) return;
+      const name = target.issuer || target.label;
+      if (!window.confirm(`Delete ${name}?\nThis removes the 2FA secret from this browser.`)) return;
+      accounts = accounts.filter((a) => a.id !== id);
+      revealedIds.delete(id);
+      await persistAccounts();
+      showToast(`Deleted ${name}`);
+      await renderAccounts(true);
     });
   });
 
   accountsList.querySelectorAll<HTMLButtonElement>('[data-hotp-next]').forEach((btn) => {
     btn.addEventListener('click', async (e) => {
       e.stopPropagation();
-      const id = btn.dataset.hotpNext;
-      if (!id) return;
+      const id = btn.dataset.hotpNext!;
       btn.classList.add('spinning');
       accounts = accounts.map((acc) =>
         acc.id === id ? { ...acc, counter: acc.counter + 1 } : acc,
       );
-      await saveVault(accounts, sessionPassword);
+      await persistAccounts();
       showToast('Generated next HOTP code');
-      window.setTimeout(() => {
-        void renderAccounts(false);
-      }, 160);
+      window.setTimeout(() => void renderAccounts(false), 160);
     });
   });
 }
 
-/** Frame-synced loop for silky smooth wavy progress animation & rolling TOTP ticks. */
 function startLoop(): void {
   stopLoop();
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -502,7 +624,6 @@ function startLoop(): void {
       lastEpochSec = epochSec;
       void renderAccounts(false);
     } else {
-      // Smoothly update wavy SVG paths & urgency color between second boundaries
       const phase = prefersReducedMotion ? 0 : (nowMs / 420) % (Math.PI * 2);
       accountsList.querySelectorAll<HTMLElement>('.card[data-type="TOTP"]').forEach((card) => {
         const periodSec = Number(card.dataset.period ?? '30');

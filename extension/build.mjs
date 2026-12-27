@@ -47,32 +47,32 @@ function createPng(size) {
         continue;
       }
 
-      // Obsidian #0F172A background
-      raw[px] = 0x0f;
-      raw[px + 1] = 0x17;
-      raw[px + 2] = 0x2a;
+      // Obsidian #0B0C10 background matching Android IronKey mark surface
+      raw[px] = 0x0b;
+      raw[px + 1] = 0x0c;
+      raw[px + 2] = 0x10;
       raw[px + 3] = 0xff;
 
-      // Shield silhouette inside (#1A56DB)
+      // Exact Android shield silhouette ratio (crisp white)
       const sx = Math.abs(nx - cx) / width;
       const sy = ny / height;
       const inShield =
-        sy >= 0.2 &&
-        sy <= 0.8 &&
-        sx <= (sy < 0.48 ? 0.21 : 0.21 * (1 - (sy - 0.48) / 0.34));
+        sy >= 0.16 &&
+        sy <= 0.84 &&
+        sx <= (sy < 0.49 ? 0.25 : 0.25 * Math.sqrt(Math.max(0, 1 - Math.pow((sy - 0.49) / 0.35, 2))));
       if (inShield) {
-        raw[px] = 0x1a;
-        raw[px + 1] = 0x56;
-        raw[px + 2] = 0xdb;
-      }
-
-      // Keyhole cutout (#FFFFFF)
-      const inCircle = Math.hypot(nx - cx, ny - height * 0.42) <= width * 0.075;
-      const inSlot = sy >= 0.47 && sy <= 0.64 && sx <= 0.042;
-      if (inCircle || inSlot) {
         raw[px] = 0xff;
         raw[px + 1] = 0xff;
         raw[px + 2] = 0xff;
+      }
+
+      // Keyhole cutout (#0B0C10) matching ic_ironkey_mark.xml
+      const inCircle = Math.hypot(nx - cx, ny - height * 0.415) <= width * 0.088;
+      const inSlot = sy >= 0.46 && sy <= 0.665 && sx <= 0.048;
+      if (inCircle || inSlot) {
+        raw[px] = 0x0b;
+        raw[px + 1] = 0x0c;
+        raw[px + 2] = 0x10;
       }
     }
   }

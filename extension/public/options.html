@@ -10,15 +10,10 @@
     <div class="options-container">
       <header class="options-topbar">
         <div class="brand">
-          <svg class="brand-mark" width="34" height="34" viewBox="0 0 128 128" fill="none" aria-hidden="true">
-            <rect x="8" y="8" width="112" height="112" rx="30" fill="#0F172A"/>
-            <path d="M64 26L38 37.5V60.5C38 78.6 49.1 95.3 64 102C78.9 95.3 90 78.6 90 60.5V37.5L64 26Z" fill="#1A56DB"/>
-            <circle cx="64" cy="54" r="9.5" fill="#FFFFFF"/>
-            <path d="M59.5 60.5H68.5L70.5 82H57.5L59.5 60.5Z" fill="#FFFFFF"/>
-          </svg>
-          <span class="brand-title">Iron Key Settings</span>
+          <span id="brand-logo"></span>
+          <span class="brand-title">IronKey Settings</span>
         </div>
-        <span class="version-pill">v0.1.0</span>
+        <span class="version-pill" id="header-version">v0.1.0</span>
       </header>
 
       <section class="hero-banner">
@@ -26,20 +21,125 @@
         <div>
           <div class="issuer">100% Offline Guarantee</div>
           <div class="label">
-            Zero network permissions. Secrets are encrypted with PBKDF2-HMAC-SHA256 + AES-256-GCM in
-            chrome.storage.local.
+            Zero network permissions. Your 2FA secrets never leave this browser unless you export an encrypted .ik backup.
           </div>
         </div>
       </section>
 
+      <h2 class="section-label">Vault &amp; data</h2>
+      <div class="segmented-group">
+        <div class="segmented-item clickable" id="export-ik-row" role="button" tabindex="0">
+          <div class="segmented-row-head">
+            <div id="export-ik-badge"></div>
+            <div class="segmented-row-text">
+              <div class="segmented-row-title">Export encrypted backup</div>
+              <div class="segmented-row-sub">AES-256-GCM password-protected .ik file (compatible with IronKey Android)</div>
+            </div>
+            <span class="segmented-chevron" id="export-ik-chevron"></span>
+          </div>
+        </div>
+
+        <div class="segmented-item clickable" id="import-ik-row" role="button" tabindex="0">
+          <div class="segmented-row-head">
+            <div id="import-ik-badge"></div>
+            <div class="segmented-row-text">
+              <div class="segmented-row-title">Import encrypted backup</div>
+              <div class="segmented-row-sub">Restore accounts from a .ik backup exported on Android or browser</div>
+            </div>
+            <span class="segmented-chevron" id="import-ik-chevron"></span>
+          </div>
+        </div>
+
+        <div class="segmented-item clickable" id="import-file-row" role="button" tabindex="0">
+          <div class="segmented-row-head">
+            <div id="import-file-badge"></div>
+            <div class="segmented-row-text">
+              <div class="segmented-row-title">Import from file</div>
+              <div class="segmented-row-sub">Bring in accounts from Aegis, 2FAS, andOTP JSON, or otpauth:// text files</div>
+            </div>
+            <span class="segmented-chevron" id="import-file-chevron"></span>
+          </div>
+        </div>
+
+        <div class="segmented-item clickable" id="import-paste-row" role="button" tabindex="0">
+          <div class="segmented-row-head">
+            <div id="import-paste-badge"></div>
+            <div class="segmented-row-text">
+              <div class="segmented-row-title">Paste otpauth links</div>
+              <div class="segmented-row-sub">Paste one or more otpauth:// URIs directly</div>
+            </div>
+            <span class="segmented-chevron" id="import-paste-chevron"></span>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="section-label">Security &amp; privacy</h2>
+      <div class="segmented-group">
+        <div class="segmented-item">
+          <div class="segmented-row-head">
+            <div id="lock-badge"></div>
+            <div class="segmented-row-text">
+              <div class="segmented-row-title">App lock (master password)</div>
+              <div class="segmented-row-sub" id="lock-sub">Off · Open directly into your vault without a password</div>
+            </div>
+            <button id="app-lock-switch" class="m3-switch" type="button" role="switch" aria-checked="false" aria-label="App lock"></button>
+          </div>
+          <div class="settings-inline-actions hidden" id="lock-extra-actions">
+            <button id="change-password-btn" class="btn-pill btn-pill-tonal" type="button">Change master password</button>
+          </div>
+        </div>
+
+        <div class="segmented-item">
+          <div class="segmented-row-head">
+            <div id="hide-badge"></div>
+            <div class="segmented-row-text">
+              <div class="segmented-row-title">Hide codes until tapped</div>
+              <div class="segmented-row-sub">Mask OTP codes to prevent shoulder-surfing in public</div>
+            </div>
+            <button id="hide-codes-switch" class="m3-switch" type="button" role="switch" aria-checked="false" aria-label="Hide codes until tapped"></button>
+          </div>
+        </div>
+
+        <div class="segmented-item">
+          <div class="segmented-row-head">
+            <div id="next-badge"></div>
+            <div class="segmented-row-text">
+              <div class="segmented-row-title">Show next code preview</div>
+              <div class="segmented-row-sub">Preview the upcoming TOTP code beside the countdown timer</div>
+            </div>
+            <button id="next-code-switch" class="m3-switch" type="button" role="switch" aria-checked="true" aria-label="Show next code preview"></button>
+          </div>
+        </div>
+
+        <div class="segmented-item">
+          <div class="segmented-row-head">
+            <div id="clip-badge"></div>
+            <div class="segmented-row-text">
+              <div class="segmented-row-title">Clipboard auto-clear</div>
+              <div class="segmented-row-sub">Automatically wipe copied one-time codes after a short delay</div>
+            </div>
+          </div>
+          <div class="seg-choice-row" id="clip-group" role="radiogroup" aria-label="Clipboard auto-clear"></div>
+        </div>
+      </div>
+
       <h2 class="section-label">Appearance</h2>
+      <div class="theme-preview-card">
+        <span id="preview-logo"></span>
+        <div>
+          <div class="segmented-row-title">IronKey Vault</div>
+          <div class="theme-preview-code">482 910</div>
+        </div>
+        <span class="theme-preview-timer">24s</span>
+      </div>
+
       <div class="segmented-group">
         <div class="segmented-item">
           <div class="segmented-row-head">
             <div id="theme-badge"></div>
             <div class="segmented-row-text">
-              <div class="segmented-row-title">Theme mode</div>
-              <div class="segmented-row-sub">Choose how IronKey adapts to light, dark, or pure black OLED screens.</div>
+              <div class="segmented-row-title">Theme</div>
+              <div class="segmented-row-sub">Light, Dark, System, or pure black AMOLED</div>
             </div>
           </div>
           <div class="seg-choice-row" id="theme-group" role="radiogroup" aria-label="Theme mode"></div>
@@ -49,37 +149,71 @@
           <div class="segmented-row-head">
             <div id="palette-badge"></div>
             <div class="segmented-row-text">
-              <div class="segmented-row-title">Color palette</div>
-              <div class="segmented-row-sub">Pick an expressive seed color to theme surfaces, accents, and codes.</div>
+              <div class="segmented-row-title">Theme color</div>
+              <div class="segmented-row-sub">Pick an expressive seed color to theme surfaces, accents, and codes</div>
             </div>
           </div>
-          <div class="palette-grid" id="palette-grid" role="radiogroup" aria-label="Color palette"></div>
+          <div class="palette-grid" id="palette-grid" role="radiogroup" aria-label="Theme color"></div>
         </div>
-      </div>
 
-      <h2 class="section-label">Security &amp; Clipboard</h2>
-      <div class="segmented-group">
         <div class="segmented-item">
           <div class="segmented-row-head">
-            <div id="clip-badge"></div>
+            <div id="sort-badge"></div>
             <div class="segmented-row-text">
-              <div class="segmented-row-title">Clipboard auto-clear</div>
-              <div class="segmented-row-sub">Automatically wipe copied one-time codes after a short delay.</div>
+              <div class="segmented-row-title">Sort order</div>
+              <div class="segmented-row-sub">Choose how accounts are ordered in the popup</div>
             </div>
           </div>
-          <div class="seg-choice-row" id="clip-group" role="radiogroup" aria-label="Clipboard auto-clear"></div>
+          <div class="seg-choice-row" id="sort-group" role="radiogroup" aria-label="Sort order"></div>
         </div>
       </div>
 
       <h2 class="section-label">About</h2>
+      <div class="about-hero">
+        <div id="about-hero-badge"></div>
+        <h3 class="about-hero-name">IronKey</h3>
+        <span class="about-version-pill" id="about-version-pill">Version 0.1.0</span>
+      </div>
+
       <div class="segmented-group">
         <div class="segmented-item">
           <div class="segmented-row-head">
-            <div id="info-badge"></div>
+            <div id="about-offline-badge"></div>
             <div class="segmented-row-text">
-              <div class="segmented-row-title">IronKey Authenticator Extension</div>
-              <div class="segmented-row-sub">Material 3 Expressive · Google Sans Flex · RFC 4226 &amp; RFC 6238 compliant</div>
+              <div class="segmented-row-title">100% Offline Guarantee</div>
+              <div class="segmented-row-sub">IronKey declares zero network permissions. Your secrets never leave this browser.</div>
             </div>
+          </div>
+        </div>
+
+        <div class="segmented-item">
+          <div class="segmented-row-head">
+            <div id="about-security-badge"></div>
+            <div class="segmented-row-text">
+              <div class="segmented-row-title">AES-256-GCM Encryption</div>
+              <div class="segmented-row-sub">PBKDF2-HMAC-SHA256 (210,000 iterations) + AES-256-GCM backups compatible with Android, and RFC 6238 / 4226 OTP generation.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="segmented-item">
+          <div class="segmented-row-head">
+            <div id="about-license-badge"></div>
+            <div class="segmented-row-text">
+              <div class="segmented-row-title">Open Source License</div>
+              <div class="segmented-row-sub">Built by Quanta Lab · Released under GNU GPL-3.0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="segmented-item clickable" id="support-row" role="link" tabindex="0">
+          <div class="segmented-row-head">
+            <div id="about-support-badge"></div>
+            <div class="segmented-row-text">
+              <div class="segmented-row-title">Telegram support</div>
+              <div class="segmented-row-sub">@quanta_labs</div>
+            </div>
+            <span class="segmented-chevron" id="support-chevron"></span>
           </div>
         </div>
       </div>
@@ -87,6 +221,10 @@
       <p class="options-footer">Built by Quanta Lab · Open-source GPL-3.0</p>
     </div>
 
+    <input type="file" id="import-ik-input" accept=".ik,.bin,application/octet-stream" class="hidden" />
+    <input type="file" id="import-file-input" accept=".txt,.json,.otpauth,text/plain,application/json" class="hidden" />
+
+    <div id="modal-root"></div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script type="module" src="options.js"></script>
   </body>

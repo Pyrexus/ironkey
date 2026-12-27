@@ -1458,6 +1458,361 @@ md-fab:active {
 }
 
 /* ==========================================================================
+   Android IronKey Logo Mark (exact ic_ironkey_mark.xml parity)
+   ========================================================================== */
+.ironkey-mark {
+  display: block;
+  flex-shrink: 0;
+  color: var(--md-sys-color-on-surface);
+  transition: color 220ms var(--motion-effects);
+}
+
+/* ==========================================================================
+   Next Code Preview & Hide Code States
+   ========================================================================== */
+.code-meta-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.next-code-pill {
+  font-family: var(--font-flex);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--md-sys-color-on-surface-variant);
+  background: var(--md-sys-color-surface-container-highest);
+  padding: 2.5px 8px;
+  border-radius: var(--shape-pill);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.otp-code.masked {
+  letter-spacing: 0.14em;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 28px;
+}
+
+.card-action-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.card-mini-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  opacity: 0.72;
+  transition:
+    opacity 160ms ease,
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 220ms var(--motion-expressive);
+}
+
+.card:hover .card-mini-btn {
+  opacity: 1;
+}
+
+.card-mini-btn:hover {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+}
+
+.card-mini-btn.active {
+  color: var(--md-sys-color-primary);
+  opacity: 1;
+}
+
+.card-mini-btn.danger:hover {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+/* ==========================================================================
+   M3 Expressive Toggle Switch
+   ========================================================================== */
+.m3-switch {
+  appearance: none;
+  border: 2px solid var(--md-sys-color-outline);
+  background: var(--md-sys-color-surface-container-highest);
+  width: 52px;
+  height: 32px;
+  border-radius: var(--shape-pill);
+  padding: 0;
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 220ms var(--motion-effects),
+    border-color 220ms var(--motion-effects);
+}
+
+.m3-switch::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--md-sys-color-outline);
+  transform: translateY(-50%);
+  transition:
+    left 260ms var(--motion-expressive),
+    width 220ms var(--motion-expressive),
+    height 220ms var(--motion-expressive),
+    background-color 220ms var(--motion-effects);
+}
+
+.m3-switch[aria-checked="true"] {
+  background: var(--md-sys-color-primary);
+  border-color: var(--md-sys-color-primary);
+}
+
+.m3-switch[aria-checked="true"]::before {
+  left: 24px;
+  width: 22px;
+  height: 22px;
+  background: var(--md-sys-color-on-primary);
+}
+
+.m3-switch:active::before {
+  width: 24px;
+}
+
+.m3-switch:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+/* Interactive Segmented Action Row (Import/Export/Backup/About) */
+.segmented-item.clickable {
+  cursor: pointer;
+  transition:
+    background-color 200ms var(--motion-effects),
+    transform 240ms var(--motion-expressive);
+}
+
+.segmented-item.clickable:hover {
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.segmented-item.clickable:active {
+  transform: scale(0.99);
+}
+
+.segmented-chevron {
+  color: var(--md-sys-color-on-surface-variant);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+/* Theme Preview Card (matching Android ThemePreviewCard) */
+.theme-preview-card {
+  background: var(--md-sys-color-surface-container-high);
+  border-radius: var(--shape-xl);
+  padding: 20px 22px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.theme-preview-code {
+  font-family: var(--font-flex);
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: "ROND" 100, "opsz" 32;
+  letter-spacing: 0.04em;
+  color: var(--md-sys-color-primary);
+  line-height: 1.1;
+}
+
+.theme-preview-timer {
+  margin-left: auto;
+  padding: 6px 12px;
+  border-radius: var(--shape-pill);
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* About Hero Card (matching Android AboutSubScreen) */
+.about-hero {
+  background: var(--md-sys-color-surface-container-high);
+  border-radius: var(--shape-xl);
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.about-hero-name {
+  margin: 0;
+  font-family: var(--font-flex);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variation-settings: "ROND" 100, "opsz" 32;
+  color: var(--md-sys-color-on-surface);
+}
+
+.about-version-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 14px;
+  border-radius: var(--shape-pill);
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Expressive Modal Dialog */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 60;
+  animation: fadeIn 180ms ease both;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--md-sys-color-surface-container-high);
+  border-radius: var(--shape-lg-inc);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.28);
+  animation: sheetExpand 240ms var(--motion-expressive) both;
+}
+
+.modal-title {
+  margin: 0;
+  font-family: var(--font-flex);
+  font-size: 19px;
+  font-weight: 700;
+  font-variation-settings: "ROND" 100, "opsz" 22;
+  color: var(--md-sys-color-on-surface);
+}
+
+.modal-body {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.modal-input {
+  width: 100%;
+  border: 1.5px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--shape-md);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  padding: 12px 14px;
+  font-family: var(--font-flex);
+  font-size: 14.5px;
+  outline: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.modal-input:focus {
+  border-color: var(--md-sys-color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent);
+}
+
+.modal-textarea {
+  min-height: 110px;
+  resize: vertical;
+  font-size: 13px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.btn-pill {
+  appearance: none;
+  border: none;
+  border-radius: var(--shape-pill);
+  padding: 10px 18px;
+  font-family: var(--font-flex);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    transform 220ms var(--motion-expressive);
+}
+
+.btn-pill:active {
+  transform: scale(0.96);
+}
+
+.btn-pill-filled {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.btn-pill-text {
+  background: transparent;
+  color: var(--md-sys-color-primary);
+}
+
+.btn-pill-text:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
+}
+
+.btn-pill-tonal {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.settings-inline-actions {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ==========================================================================
    Reduced Motion
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {

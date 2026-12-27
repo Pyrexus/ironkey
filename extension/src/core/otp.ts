@@ -13,6 +13,7 @@ export interface OtpAccount {
   counter: number;
   group: string;
   pinned: boolean;
+  sortOrder?: number;
 }
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
