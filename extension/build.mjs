@@ -1,10 +1,16 @@
 import * as esbuild from 'esbuild';
-import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
 mkdirSync('dist/icons', { recursive: true });
+mkdirSync('dist/fonts', { recursive: true });
 cpSync('public', 'dist', { recursive: true });
 cpSync('src/styles', 'dist/styles', { recursive: true });
+
+const googleSansFlexSrc = '../androidApp/src/main/res/font/google_sans_flex.ttf';
+if (existsSync(googleSansFlexSrc)) {
+  cpSync(googleSansFlexSrc, 'dist/fonts/google_sans_flex.ttf');
+}
 
 await esbuild.build({
   entryPoints: ['src/popup.ts', 'src/options.ts'],

@@ -8,51 +8,83 @@
   </head>
   <body>
     <div class="options-container">
-      <header class="top-bar" style="padding-left: 0; padding-right: 0">
+      <header class="options-topbar">
         <div class="brand">
-          <svg width="28" height="28" viewBox="0 0 128 128" fill="none" aria-hidden="true">
-            <rect x="8" y="8" width="112" height="112" rx="28" fill="#0F172A"/>
+          <svg class="brand-mark" width="34" height="34" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+            <rect x="8" y="8" width="112" height="112" rx="30" fill="#0F172A"/>
             <path d="M64 26L38 37.5V60.5C38 78.6 49.1 95.3 64 102C78.9 95.3 90 78.6 90 60.5V37.5L64 26Z" fill="#1A56DB"/>
             <circle cx="64" cy="54" r="9.5" fill="#FFFFFF"/>
             <path d="M59.5 60.5H68.5L70.5 82H57.5L59.5 60.5Z" fill="#FFFFFF"/>
           </svg>
-          <span>Iron Key Settings</span>
+          <span class="brand-title">Iron Key Settings</span>
         </div>
+        <span class="version-pill">v0.1.0</span>
       </header>
 
-      <div class="card" style="margin-bottom: 16px; background: var(--md-sys-color-primary-container)">
-        <div class="issuer" style="color: var(--md-sys-color-on-primary-container)">
-          100% Offline Guarantee
+      <section class="hero-banner">
+        <div id="hero-badge"></div>
+        <div>
+          <div class="issuer">100% Offline Guarantee</div>
+          <div class="label">
+            Zero network permissions. Secrets are encrypted with PBKDF2-HMAC-SHA256 + AES-256-GCM in
+            chrome.storage.local.
+          </div>
         </div>
-        <div class="label" style="color: var(--md-sys-color-on-primary-container); margin-top: 4px">
-          Zero network permissions. Secrets are encrypted with PBKDF2-HMAC-SHA256 + AES-256-GCM in
-          chrome.storage.local.
+      </section>
+
+      <h2 class="section-label">Appearance</h2>
+      <div class="segmented-group">
+        <div class="segmented-item">
+          <div class="segmented-row-head">
+            <div id="theme-badge"></div>
+            <div class="segmented-row-text">
+              <div class="segmented-row-title">Theme mode</div>
+              <div class="segmented-row-sub">Choose how IronKey adapts to light, dark, or pure black OLED screens.</div>
+            </div>
+          </div>
+          <div class="seg-choice-row" id="theme-group" role="radiogroup" aria-label="Theme mode"></div>
+        </div>
+
+        <div class="segmented-item">
+          <div class="segmented-row-head">
+            <div id="palette-badge"></div>
+            <div class="segmented-row-text">
+              <div class="segmented-row-title">Color palette</div>
+              <div class="segmented-row-sub">Pick an expressive seed color to theme surfaces, accents, and codes.</div>
+            </div>
+          </div>
+          <div class="palette-grid" id="palette-grid" role="radiogroup" aria-label="Color palette"></div>
         </div>
       </div>
 
-      <div class="card" style="margin-bottom: 16px">
-        <div class="issuer">Appearance</div>
-        <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap">
-          <md-filter-chip id="theme-system" label="System"></md-filter-chip>
-          <md-filter-chip id="theme-light" label="Light"></md-filter-chip>
-          <md-filter-chip id="theme-dark" label="Dark"></md-filter-chip>
-          <md-filter-chip id="theme-amoled" label="AMOLED"></md-filter-chip>
+      <h2 class="section-label">Security &amp; Clipboard</h2>
+      <div class="segmented-group">
+        <div class="segmented-item">
+          <div class="segmented-row-head">
+            <div id="clip-badge"></div>
+            <div class="segmented-row-text">
+              <div class="segmented-row-title">Clipboard auto-clear</div>
+              <div class="segmented-row-sub">Automatically wipe copied one-time codes after a short delay.</div>
+            </div>
+          </div>
+          <div class="seg-choice-row" id="clip-group" role="radiogroup" aria-label="Clipboard auto-clear"></div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="issuer">Clipboard auto-clear (seconds)</div>
-        <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap">
-          <md-filter-chip id="clip-15" label="15s"></md-filter-chip>
-          <md-filter-chip id="clip-30" label="30s"></md-filter-chip>
-          <md-filter-chip id="clip-60" label="60s"></md-filter-chip>
-          <md-filter-chip id="clip-0" label="Off"></md-filter-chip>
+      <h2 class="section-label">About</h2>
+      <div class="segmented-group">
+        <div class="segmented-item">
+          <div class="segmented-row-head">
+            <div id="info-badge"></div>
+            <div class="segmented-row-text">
+              <div class="segmented-row-title">IronKey Authenticator Extension</div>
+              <div class="segmented-row-sub">Material 3 Expressive · Google Sans Flex · RFC 4226 &amp; RFC 6238 compliant</div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <p class="label" style="text-align: center; margin-top: 20px">
-        Built by Quanta Lab · Open-source GPL-3.0
-      </p>
+      <p class="options-footer">Built by Quanta Lab · Open-source GPL-3.0</p>
     </div>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>

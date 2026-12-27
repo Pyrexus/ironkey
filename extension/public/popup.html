@@ -9,70 +9,102 @@
   <body class="popup-body">
     <header class="top-bar">
       <div class="brand">
-        <svg width="28" height="28" viewBox="0 0 128 128" fill="none" aria-hidden="true">
-          <rect x="8" y="8" width="112" height="112" rx="28" fill="#0F172A"/>
+        <svg class="brand-mark" width="32" height="32" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+          <rect x="8" y="8" width="112" height="112" rx="30" fill="#0F172A"/>
           <path d="M64 26L38 37.5V60.5C38 78.6 49.1 95.3 64 102C78.9 95.3 90 78.6 90 60.5V37.5L64 26Z" fill="#1A56DB"/>
           <circle cx="64" cy="54" r="9.5" fill="#FFFFFF"/>
           <path d="M59.5 60.5H68.5L70.5 82H57.5L59.5 60.5Z" fill="#FFFFFF"/>
         </svg>
-        <span>Iron Key</span>
+        <span class="brand-title">Iron Key</span>
       </div>
-      <md-text-button id="open-options">Settings</md-text-button>
+      <div class="top-actions">
+        <button id="lock-btn" class="icon-btn hidden" type="button" title="Lock vault" aria-label="Lock vault"></button>
+        <button id="open-options" class="icon-btn rotate-hover" type="button" title="Settings" aria-label="Settings"></button>
+      </div>
     </header>
 
     <main id="unlock-view" class="content hidden">
-      <div class="card">
-        <div class="issuer" id="unlock-title">Unlock IronKey Vault</div>
-        <p class="label" id="unlock-subtitle">
+      <section id="unlock-hero" class="unlock-hero">
+        <div id="unlock-badge"></div>
+        <h1 class="unlock-title" id="unlock-title">Unlock IronKey Vault</h1>
+        <p class="unlock-subtitle" id="unlock-subtitle">
           100% offline AES-256-GCM vault stored locally in your browser.
         </p>
-        <md-outlined-text-field
-          id="master-password"
-          type="password"
-          label="Master password"
-          style="width: 100%; margin-top: 12px"
-        ></md-outlined-text-field>
-        <div style="margin-top: 14px; display: flex; justify-content: flex-end">
+
+        <div class="password-field-wrap">
+          <md-outlined-text-field
+            id="master-password"
+            type="password"
+            label="Master password"
+            style="width: 100%"
+          ></md-outlined-text-field>
+          <button
+            id="toggle-password-btn"
+            class="password-toggle"
+            type="button"
+            aria-label="Show password"
+            title="Show password"
+          ></button>
+        </div>
+
+        <div class="unlock-actions">
           <md-filled-button id="unlock-btn">Unlock</md-filled-button>
         </div>
-      </div>
+      </section>
+
+      <div class="offline-pill" id="offline-pill"></div>
     </main>
 
     <main id="vault-view" class="content hidden">
-      <md-outlined-text-field
-        id="search-input"
-        label="Search accounts"
-        style="width: 100%"
-      ></md-outlined-text-field>
+      <div class="search-bar">
+        <span class="search-bar-icon" id="search-icon"></span>
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Search accounts"
+          aria-label="Search accounts"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button id="search-clear-btn" class="search-clear hidden" type="button" aria-label="Clear search"></button>
+      </div>
 
-      <div id="add-panel" class="card hidden">
-        <div class="issuer">Add account</div>
+      <section id="add-panel" class="sheet-card hidden" aria-label="Add account">
+        <div class="sheet-header">
+          <div class="sheet-title-wrap">
+            <span id="add-sheet-badge"></span>
+            <span class="sheet-title">Add account</span>
+          </div>
+          <button id="close-add-btn" class="icon-btn icon-btn-sm" type="button" aria-label="Close"></button>
+        </div>
+
         <md-outlined-text-field
           id="uri-input"
           label="otpauth:// URI or Base32 secret"
-          style="width: 100%; margin-top: 10px"
         ></md-outlined-text-field>
         <md-outlined-text-field
           id="issuer-input"
           label="Issuer (optional for URI)"
-          style="width: 100%; margin-top: 8px"
         ></md-outlined-text-field>
         <md-outlined-text-field
           id="label-input"
           label="Account label (optional for URI)"
-          style="width: 100%; margin-top: 8px"
         ></md-outlined-text-field>
-        <div style="margin-top: 12px; display: flex; gap: 8px; justify-content: flex-end">
-          <md-text-button id="cancel-add-btn">Cancel</md-text-button>
-          <md-filled-button id="save-add-btn">Add</md-filled-button>
-        </div>
-      </div>
 
-      <div id="accounts-list" style="display: flex; flex-direction: column; gap: 12px"></div>
+        <div class="sheet-actions">
+          <md-text-button id="cancel-add-btn">Cancel</md-text-button>
+          <md-filled-button id="save-add-btn">Add account</md-filled-button>
+        </div>
+      </section>
+
+      <div id="accounts-list" class="accounts-list"></div>
     </main>
 
     <div class="fab-wrap hidden" id="fab-wrap">
-      <md-fab id="add-fab" label="Add" variant="primary">+</md-fab>
+      <button id="add-fab" class="fab-btn" type="button" aria-label="Add account" aria-expanded="false">
+        <span id="fab-icon"></span>
+        <span id="fab-label">Add</span>
+      </button>
     </div>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>

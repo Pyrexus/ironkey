@@ -4,13 +4,31 @@ const STORAGE_KEY = 'ironkey_vault_v1';
 const SETTINGS_KEY = 'ironkey_settings_v1';
 const PBKDF2_ITERATIONS = 210_000;
 
+export type ThemeMode = 'system' | 'light' | 'dark' | 'amoled';
+
+export type ThemeSeed =
+  | 'blue'
+  | 'indigo'
+  | 'violet'
+  | 'plum'
+  | 'rose'
+  | 'coral'
+  | 'amber'
+  | 'olive'
+  | 'jade'
+  | 'teal'
+  | 'cyan'
+  | 'slate';
+
 export interface ExtensionSettings {
-  theme: 'system' | 'light' | 'dark' | 'amoled';
+  theme: ThemeMode;
+  themeSeed: ThemeSeed;
   clipboardTimeoutSeconds: number;
 }
 
 export const DEFAULT_SETTINGS: ExtensionSettings = {
   theme: 'system',
+  themeSeed: 'blue',
   clipboardTimeoutSeconds: 30,
 };
 
